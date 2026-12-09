@@ -12,10 +12,13 @@
     "node": ">=24"
   },
   "scripts": {
+    "data:egx": "node scripts/generate-egx30.ts",
+    "predev": "npm run data:egx",
     "dev": "npm run dev --workspace @nexus/web",
+    "prebuild": "npm run data:egx",
     "build": "npm run build --workspace @nexus/web",
     "start": "npm run start --workspace @nexus/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck --workspaces --if-present",
     "test": "vitest run --passWithNoTests",
     "check": "biome check .",
     "format": "biome format --write ."

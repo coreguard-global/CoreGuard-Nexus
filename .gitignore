@@ -6,6 +6,7 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 apps/web/AGENTS.md
+data/egx30-synthetic-daily.csv
 .env
 .env.*
 !.env.example

@@ -13,6 +13,7 @@ Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
 | Step                                                           | State       |
 | -------------------------------------------------------------- | ----------- |
 | Repository and TypeScript workspace                            | done        |
+| EGX data decision (`docs/DATA.md`)                             | done        |
 | `@nexus/intent` — Investor Intent Passport                     | next        |
 | `@nexus/veritas` — independent decision verification           | not started |
 | `@nexus/portfolio` — EGX portfolio engine                      | not started |
@@ -43,6 +44,12 @@ apps/web          Next.js app (Arabic-first, RTL)
 packages/*        TypeScript engines, one package per engine
 .github/workflows CI: install, lint, typecheck, test, build
 ```
+
+## Data
+
+Real: 36 official EGX 30 closes in `data/egx30-anchors.csv`, quoted from the Egyptian Exchange on
+9 December 2026. Synthetic: a seeded 250-session series from `npm run data:egx`, pinned to the real
+close on both ends. Read `docs/DATA.md` before you use any number.
 
 ## Limits
 
