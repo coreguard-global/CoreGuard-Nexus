@@ -9,18 +9,18 @@ what the investor allowed.
 
 ## Fields
 
-| Group | Fields |
-|---|---|
-| Identity | `subjectId`, `currency` (EGP) |
-| Goals | `goals[]`: `id`, `label`, `targetAmountEgp`, `targetDate`, `priority` |
-| Horizon | `horizonYears` |
-| Risk | `riskTolerance` (1–5, what the investor says), `maxDrawdownTolerance` (what they can survive) |
-| Capacity basis | `incomeStability`, `emergencyFundMonths` |
-| Liquidity | `reserveAmountEgp`, `reserveMonths` |
-| Experience | `none`, `basic`, `experienced` |
-| Constraints | `maxSingleAssetWeight`, `maxSectorWeight`, `allowedAssetClasses`, `excludedSymbols`, `rebalanceBandPct` |
-| Authorization | `scope`, `grantedAt`, `expiresAt`, `allowAutomation`, `maxOrderValueEgp` |
-| Envelope | `version`, `issuedAt`, `expiresAt`, `hash` |
+| Group          | Fields                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| Identity       | `subjectId`, `currency` (EGP)                                                                           |
+| Goals          | `goals[]`: `id`, `label`, `targetAmountEgp`, `targetDate`, `priority`                                   |
+| Horizon        | `horizonYears`                                                                                          |
+| Risk           | `riskTolerance` (1–5, what the investor says), `maxDrawdownTolerance` (what they can survive)           |
+| Capacity basis | `incomeStability`, `emergencyFundMonths`                                                                |
+| Liquidity      | `reserveAmountEgp`, `reserveMonths`                                                                     |
+| Experience     | `none`, `basic`, `experienced`                                                                          |
+| Constraints    | `maxSingleAssetWeight`, `maxSectorWeight`, `allowedAssetClasses`, `excludedSymbols`, `rebalanceBandPct` |
+| Authorization  | `scope`, `grantedAt`, `expiresAt`, `allowAutomation`, `maxOrderValueEgp`                                |
+| Envelope       | `version`, `issuedAt`, `expiresAt`, `hash`                                                              |
 
 ## Use
 

@@ -42,9 +42,10 @@ describe('package boundary', () => {
   });
 
   it('has no portfolio engine dependency in its manifest', () => {
-    const manifest = JSON.parse(
-      readFileSync(join(SRC, '..', 'package.json'), 'utf8'),
-    ) as Record<string, Record<string, string> | undefined>;
+    const manifest = JSON.parse(readFileSync(join(SRC, '..', 'package.json'), 'utf8')) as Record<
+      string,
+      Record<string, string> | undefined
+    >;
     const dependencies = Object.keys(manifest.dependencies ?? {});
     expect(dependencies).toEqual(['zod']);
   });

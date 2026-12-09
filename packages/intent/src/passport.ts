@@ -38,7 +38,9 @@ export type VerificationReason =
 
 export type VerificationResult = { valid: boolean; reason: VerificationReason };
 
-function toIssues(error: { issues: { path: PropertyKey[]; message: string }[] }): ValidationIssue[] {
+function toIssues(error: {
+  issues: { path: PropertyKey[]; message: string }[];
+}): ValidationIssue[] {
   return error.issues.map((issue) => ({
     path: issue.path.map(String).join('.') || '(root)',
     message: issue.message,
