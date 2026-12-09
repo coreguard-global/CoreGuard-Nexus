@@ -97,6 +97,11 @@ export function createPassport(input: PassportInput, options: CreateOptions = {}
 /**
  * Check a passport without trusting the caller. The hash is recomputed from the
  * body, so any edit after issue is caught. Expiry is checked against `now`.
+ *
+ * The hash is not a signature. It proves integrity only when the caller holds
+ * the original hash from a trusted place. A forger can recompute it, so `OK`
+ * means "this body matches this hash", not "the issuer wrote it". An issuer
+ * signature comes with VERITAS, not with this package.
  */
 export function verifyPassport(passport: Passport, now: Date = new Date()): VerificationResult {
   const { hash, ...body } = passport;

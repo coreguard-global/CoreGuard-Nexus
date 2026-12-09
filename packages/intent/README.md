@@ -38,6 +38,15 @@ const result = verifyPassport(passport); // { valid, reason }
 
 `OK`, `HASH_MISMATCH`, `EXPIRED`, `AUTHORIZATION_EXPIRED`, `VERSION_UNSUPPORTED`, `INVALID_SHAPE`.
 
+## Limits of the hash
+
+The hash is not a signature. It proves integrity only when the verifier holds the original hash from
+a trusted place. A forger who edits a passport can recompute the hash, so `verifyPassport`
+returning `OK` means "this body matches this hash", not "the issuer wrote it".
+
+An issuer signature comes with VERITAS, not with this package. Until then, read a passport hash as
+a fingerprint, not as proof of origin.
+
 ## Boundary
 
 The package imports `zod` and `node:crypto` only. `src/boundary.test.ts` fails the build if another
