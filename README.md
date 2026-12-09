@@ -32,10 +32,7 @@ npm test
 npm run build
 ```
 
-Node 24 or newer.
-
-The lockfile is not committed yet. Run `npm install` once and commit `package-lock.json`, then
-switch the CI install step back to `npm ci`.
+Node 24 or newer. CI installs with `npm ci` from the committed `package-lock.json`.
 
 ## Layout
 
