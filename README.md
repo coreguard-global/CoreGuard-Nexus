@@ -15,8 +15,8 @@ Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
 | Repository and TypeScript workspace                            | done        |
 | EGX data decision (`docs/DATA.md`)                             | done        |
 | `@nexus/intent` — Investor Intent Passport                     | done        |
-| `@nexus/veritas` — independent decision verification           | next        |
-| `@nexus/portfolio` — EGX portfolio engine                      | not started |
+| `@nexus/veritas` — independent decision verification           | done        |
+| `@nexus/portfolio` — EGX portfolio engine                      | next        |
 | `@nexus/explain` and `@nexus/scenarios`                        | not started |
 | Three screens (investor, control center, verification console) | not started |
 | Documents and pitch material                                   | not started |
@@ -47,8 +47,13 @@ packages/*        TypeScript engines, one package per engine
 `@nexus/intent` — the Investor Intent Passport. Goals, horizon, risk tolerance, real risk capacity
 (with its basis), liquidity, constraints and authorization, hashed with SHA-256 over a canonical
 form. `verifyPassport` catches any edit after issue and any expired passport or authorization.
-`validateIntent` returns issues without throwing, for a form. 21 tests, plus a boundary guard that
-keeps portfolio logic out of the package.
+`validateIntent` returns issues without throwing, for a form.
+
+`@nexus/veritas` — independent decision verification. Four verdicts: `INTENT` (inside the passport
+constraints), `AUTHORIZATION` (inside the granted scope, value cap and automation consent),
+`SUITABILITY` (inside the drawdown tolerance and horizon) and `EVIDENCE` (required inputs present,
+policy matches its pin). A policy is pinned by SHA-256, and every receipt pins the decision, the
+passport and the policy. The package holds no portfolio logic.
 
 ## Data
 

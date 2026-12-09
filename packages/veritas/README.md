@@ -1,0 +1,50 @@
+# @nexus/veritas — independent decision verification
+
+The check between a robo-advisor's decision and its execution. VERITAS reads a decision, the
+investor's passport and the verifier's policy. It returns four verdicts and an evidence receipt.
+
+This package holds no portfolio logic. It does not choose assets, weights or trades, and it does not
+read market data. It only compares the numbers in a decision to the limits it was given.
+
+## The four verdicts
+
+| Verdict         | Question                                                                  |
+| --------------- | ------------------------------------------------------------------------- |
+| `INTENT`        | Does the decision stay inside the passport constraints?                   |
+| `AUTHORIZATION` | Is the action inside the granted scope, value cap and automation consent? |
+| `SUITABILITY`   | Is the stated drawdown inside the investor's tolerance and horizon?       |
+| `EVIDENCE`      | Are the required inputs present, and does the policy match its pin?       |
+
+Each verdict is `PASS`, `REVIEW` or `FAIL`. `FAIL` wins over `REVIEW`, and `REVIEW` wins over
+`PASS`. A `REVIEW` asks a human to look; a `FAIL` blocks.
+
+When the passport and the policy set the same limit, the stricter one applies.
+
+## Policy pin
+
+A policy is hashed with SHA-256 over a canonical form. `pinPolicy` records the id, the version and
+the hash. `verifyPolicyPin` catches any rule changed after the pin, a different policy id, or a
+different version. A receipt carries the policy hash, so a later policy edit is visible.
+
+## Evidence receipt
+
+`issueReceipt` runs the verdicts and writes a receipt. The receipt pins three hashes: the decision,
+the passport and the policy. `verifyReceipt` recomputes the receipt hash and checks that the overall
+status agrees with the four verdicts. An edited receipt is caught.
+
+## Use
+
+```ts
+import { evaluateDecision, issueReceipt, pinPolicy, verifyReceipt } from '@nexus/veritas';
+
+const pin = pinPolicy(policy);
+const receipt = issueReceipt({ decision, passport, policy, pin });
+verifyReceipt(receipt); // { valid: true, reason: 'OK' }
+```
+
+## Boundary
+
+The package imports `zod` and `node:crypto` only. It reads a passport through a plain shape
+(`PassportView`), not through `@nexus/intent`, so it can check a passport it did not issue.
+`src/boundary.test.ts` fails the build if another `@nexus` package appears, or if portfolio words
+appear in the source.
