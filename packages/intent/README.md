@@ -1,0 +1,44 @@
+# @nexus/intent — Investor Intent Passport
+
+The record of what an investor agreed to. It holds goals, horizon, real risk capacity, liquidity,
+constraints and authorization. It is hashed with SHA-256 over a canonical form, so any edit after
+issue is detectable.
+
+This package holds no portfolio logic. It does not choose assets, weights or trades. It only records
+what the investor allowed.
+
+## Fields
+
+| Group | Fields |
+|---|---|
+| Identity | `subjectId`, `currency` (EGP) |
+| Goals | `goals[]`: `id`, `label`, `targetAmountEgp`, `targetDate`, `priority` |
+| Horizon | `horizonYears` |
+| Risk | `riskTolerance` (1–5, what the investor says), `maxDrawdownTolerance` (what they can survive) |
+| Capacity basis | `incomeStability`, `emergencyFundMonths` |
+| Liquidity | `reserveAmountEgp`, `reserveMonths` |
+| Experience | `none`, `basic`, `experienced` |
+| Constraints | `maxSingleAssetWeight`, `maxSectorWeight`, `allowedAssetClasses`, `excludedSymbols`, `rebalanceBandPct` |
+| Authorization | `scope`, `grantedAt`, `expiresAt`, `allowAutomation`, `maxOrderValueEgp` |
+| Envelope | `version`, `issuedAt`, `expiresAt`, `hash` |
+
+## Use
+
+```ts
+import { createPassport, validateIntent, verifyPassport } from '@nexus/intent';
+
+const checked = validateIntent(input); // no throw, good for a form
+if (!checked.ok) return checked.issues;
+
+const passport = createPassport(checked.value, { ttlDays: 365 });
+const result = verifyPassport(passport); // { valid, reason }
+```
+
+## Verification reasons
+
+`OK`, `HASH_MISMATCH`, `EXPIRED`, `AUTHORIZATION_EXPIRED`, `VERSION_UNSUPPORTED`, `INVALID_SHAPE`.
+
+## Boundary
+
+The package imports `zod` and `node:crypto` only. `src/boundary.test.ts` fails the build if another
+`@nexus` package appears in the imports or in the manifest.

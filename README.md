@@ -47,9 +47,11 @@ packages/*        TypeScript engines, one package per engine
 
 ## Engines
 
-`@nexus/intent` — the Investor Intent Passport. Goals, risk capacity, liquidity, constraints and
-authorization, hashed with SHA-256 over a canonical form. `verifyPassport` catches any edit after
-issue and any expired passport or authorization. 15 tests.
+`@nexus/intent` — the Investor Intent Passport. Goals, horizon, risk tolerance, real risk capacity
+(with its basis), liquidity, constraints and authorization, hashed with SHA-256 over a canonical
+form. `verifyPassport` catches any edit after issue and any expired passport or authorization.
+`validateIntent` returns issues without throwing, for a form. 21 tests, plus a boundary guard that
+keeps portfolio logic out of the package.
 
 ## Data
 

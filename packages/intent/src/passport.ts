@@ -6,6 +6,7 @@ import {
   type PassportBody,
   type PassportInput,
   passportBodySchema,
+  passportInputSchema,
 } from './schema';
 
 const DAY_MS = 86_400_000;
@@ -23,6 +24,10 @@ export class IntentValidationError extends Error {
   }
 }
 
+export type ValidationResult =
+  | { ok: true; value: PassportInput }
+  | { ok: false; issues: ValidationIssue[] };
+
 export type VerificationReason =
   | 'OK'
   | 'HASH_MISMATCH'
@@ -32,6 +37,22 @@ export type VerificationReason =
   | 'INVALID_SHAPE';
 
 export type VerificationResult = { valid: boolean; reason: VerificationReason };
+
+function toIssues(error: { issues: { path: PropertyKey[]; message: string }[] }): ValidationIssue[] {
+  return error.issues.map((issue) => ({
+    path: issue.path.map(String).join('.') || '(root)',
+    message: issue.message,
+  }));
+}
+
+/** Check an input without throwing. Use this in a form; use createPassport to issue. */
+export function validateIntent(input: unknown): ValidationResult {
+  const parsed = passportInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, issues: toIssues(parsed.error) };
+  }
+  return { ok: true, value: parsed.data };
+}
 
 /** SHA-256 over the canonical form of the passport body. */
 export function hashBody(body: PassportBody): string {
@@ -44,6 +65,11 @@ export type CreateOptions = {
 };
 
 export function createPassport(input: PassportInput, options: CreateOptions = {}): Passport {
+  const checked = passportInputSchema.safeParse(input);
+  if (!checked.success) {
+    throw new IntentValidationError(toIssues(checked.error));
+  }
+
   const issuedAt = options.issuedAt ?? new Date();
   const ttlDays = options.ttlDays ?? DEFAULT_TTL_DAYS;
   const expiresAt = new Date(issuedAt.getTime() + ttlDays * DAY_MS);
@@ -52,19 +78,14 @@ export function createPassport(input: PassportInput, options: CreateOptions = {}
     version: PASSPORT_VERSION,
     issuedAt: issuedAt.toISOString(),
     expiresAt: expiresAt.toISOString(),
-    intent: input.intent,
-    constraints: input.constraints,
-    authorization: input.authorization,
+    intent: checked.data.intent,
+    constraints: checked.data.constraints,
+    authorization: checked.data.authorization,
   };
 
   const parsed = passportBodySchema.safeParse(candidate);
   if (!parsed.success) {
-    throw new IntentValidationError(
-      parsed.error.issues.map((issue) => ({
-        path: issue.path.join('.') || '(root)',
-        message: issue.message,
-      })),
-    );
+    throw new IntentValidationError(toIssues(parsed.error));
   }
 
   const body = parsed.data;

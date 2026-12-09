@@ -17,6 +17,16 @@ export const goalSchema = z.object({
   priority: z.enum(['essential', 'important', 'aspirational']),
 });
 
+/**
+ * What the investor can actually survive, as opposed to what they say they want.
+ * `maxDrawdownTolerance` is the loss the investor can take without changing the
+ * plan. The basis fields say why that number is credible.
+ */
+export const capacityBasisSchema = z.object({
+  incomeStability: z.enum(['stable', 'variable', 'uncertain']),
+  emergencyFundMonths: z.number().int().min(0).max(36),
+});
+
 export const intentSchema = z.object({
   subjectId: z.string().min(1),
   currency: z.literal('EGP'),
@@ -26,6 +36,7 @@ export const intentSchema = z.object({
   riskTolerance: z.number().int().min(1).max(5),
   /** What the investor can actually survive, as a share of the portfolio. */
   maxDrawdownTolerance: z.number().min(0).max(1),
+  capacityBasis: capacityBasisSchema,
   liquidity: z.object({
     reserveAmountEgp: z.number().min(0),
     reserveMonths: z.number().int().min(0).max(36),
@@ -50,6 +61,12 @@ export const authorizationSchema = z.object({
   maxOrderValueEgp: z.number().positive(),
 });
 
+export const passportInputSchema = z.object({
+  intent: intentSchema,
+  constraints: constraintsSchema,
+  authorization: authorizationSchema,
+});
+
 export const passportBodySchema = z.object({
   version: z.literal(PASSPORT_VERSION),
   issuedAt: isoDateTime,
@@ -64,14 +81,10 @@ export const passportSchema = passportBodySchema.extend({
 });
 
 export type Goal = z.infer<typeof goalSchema>;
+export type CapacityBasis = z.infer<typeof capacityBasisSchema>;
 export type Intent = z.infer<typeof intentSchema>;
 export type Constraints = z.infer<typeof constraintsSchema>;
 export type Authorization = z.infer<typeof authorizationSchema>;
 export type PassportBody = z.infer<typeof passportBodySchema>;
 export type Passport = z.infer<typeof passportSchema>;
-
-export type PassportInput = {
-  intent: Intent;
-  constraints: Constraints;
-  authorization: Authorization;
-};
+export type PassportInput = z.infer<typeof passportInputSchema>;

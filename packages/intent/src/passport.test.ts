@@ -6,6 +6,7 @@ import {
   IntentValidationError,
   type Passport,
   type PassportInput,
+  validateIntent,
   verifyPassport,
 } from './index';
 
@@ -28,6 +29,7 @@ function sampleInput(): PassportInput {
       ],
       riskTolerance: 2,
       maxDrawdownTolerance: 0.15,
+      capacityBasis: { incomeStability: 'stable', emergencyFundMonths: 6 },
       liquidity: { reserveAmountEgp: 50_000, reserveMonths: 6 },
       experience: 'basic',
     },
@@ -83,6 +85,13 @@ describe('createPassport', () => {
     expect(changed.hash).not.toBe(freshPassport().hash);
   });
 
+  it('changes the hash when the capacity basis changes', () => {
+    const input = sampleInput();
+    input.intent.capacityBasis.emergencyFundMonths = 2;
+    const changed = createPassport(input, { issuedAt: ISSUED_AT });
+    expect(changed.hash).not.toBe(freshPassport().hash);
+  });
+
   it('rejects an empty goal list with a path', () => {
     const input = sampleInput();
     input.intent.goals = [];
@@ -105,6 +114,48 @@ describe('createPassport', () => {
     const input = sampleInput();
     input.constraints.maxSingleAssetWeight = 1.5;
     expect(() => createPassport(input, { issuedAt: ISSUED_AT })).toThrow(IntentValidationError);
+  });
+
+  it('rejects an emergency fund longer than 36 months', () => {
+    const input = sampleInput();
+    input.intent.capacityBasis.emergencyFundMonths = 40;
+    expect(() => createPassport(input, { issuedAt: ISSUED_AT })).toThrow(IntentValidationError);
+  });
+
+  it('rejects an unknown income stability', () => {
+    const input = sampleInput();
+    (input.intent.capacityBasis as { incomeStability: string }).incomeStability = 'sometimes';
+    expect(() => createPassport(input, { issuedAt: ISSUED_AT })).toThrow(IntentValidationError);
+  });
+});
+
+describe('validateIntent', () => {
+  it('accepts a good input and returns the parsed value', () => {
+    const result = validateIntent(sampleInput());
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.intent.subjectId).toBe('investor-001');
+    }
+  });
+
+  it('reports the failing path without throwing', () => {
+    const input = sampleInput();
+    input.intent.horizonYears = 0;
+    const result = validateIntent(input);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.issues.map((issue) => issue.path)).toContain('intent.horizonYears');
+    }
+  });
+
+  it('reports a missing capacity basis', () => {
+    const input = sampleInput() as unknown as Record<string, Record<string, unknown>>;
+    delete (input.intent as Record<string, unknown>).capacityBasis;
+    const result = validateIntent(input);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.issues.map((issue) => issue.path)).toContain('intent.capacityBasis');
+    }
   });
 });
 

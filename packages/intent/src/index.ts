@@ -6,6 +6,8 @@ export {
   hashBody,
   IntentValidationError,
   type ValidationIssue,
+  type ValidationResult,
+  validateIntent,
   type VerificationReason,
   type VerificationResult,
   verifyPassport,
@@ -13,6 +15,8 @@ export {
 export {
   type Authorization,
   authorizationSchema,
+  type CapacityBasis,
+  capacityBasisSchema,
   type Constraints,
   constraintsSchema,
   type Goal,
@@ -24,5 +28,6 @@ export {
   type PassportBody,
   type PassportInput,
   passportBodySchema,
+  passportInputSchema,
   passportSchema,
 } from './schema';
