@@ -1,0 +1,48 @@
+name: Lockfile bootstrap
+
+# Runs only when package-lock.json is missing, so it bootstraps once and then
+# stays quiet. CI uses `npm ci`, which needs the lockfile.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    name: Create the lockfile
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for a lockfile
+        id: check
+        run: |
+          if [ -f package-lock.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node
+        if: steps.check.outputs.present == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Generate the lockfile
+        if: steps.check.outputs.present == 'false'
+        run: npm install --package-lock-only --no-audit --no-fund
+
+      - name: Commit the lockfile
+        if: steps.check.outputs.present == 'false'
+        run: |
+          git config user.name "coreguard-bot"
+          git config user.email "noreply@coreguard.local"
+          git add package-lock.json
+          git commit -m "chore: add package-lock.json for reproducible installs"
+          git push
