@@ -1,0 +1,28 @@
+{
+  "name": "coreguard-nexus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent verification and portfolio intelligence for robo-advisory.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace @nexus/web",
+    "build": "npm run build --workspace @nexus/web",
+    "start": "npm run start --workspace @nexus/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run --passWithNoTests",
+    "check": "biome check .",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

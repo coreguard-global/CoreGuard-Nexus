@@ -1,0 +1,54 @@
+# CoreGuard NEXUS
+
+**Independent verification and portfolio intelligence for robo-advisory.**
+
+An independent layer between an automated investment decision and its execution. NEXUS does not
+replace a robo-advisor. It makes each decision understandable, testable and independently
+verifiable.
+
+Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
+
+## Status
+
+| Step                                                           | State       |
+| -------------------------------------------------------------- | ----------- |
+| Repository and TypeScript workspace                            | done        |
+| `@nexus/intent` — Investor Intent Passport                     | next        |
+| `@nexus/veritas` — independent decision verification           | not started |
+| `@nexus/portfolio` — EGX portfolio engine                      | not started |
+| `@nexus/explain` and `@nexus/scenarios`                        | not started |
+| Three screens (investor, control center, verification console) | not started |
+| Documents and pitch material                                   | not started |
+
+## Run
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run check      # lint and format
+npm run typecheck
+npm test
+npm run build
+```
+
+Node 24 or newer.
+
+The lockfile is not committed yet. Run `npm install` once and commit `package-lock.json`, then
+switch the CI install step back to `npm ci`.
+
+## Layout
+
+```
+apps/web          Next.js app (Arabic-first, RTL)
+packages/*        TypeScript engines, one package per engine
+.github/workflows CI: install, lint, typecheck, test, build
+```
+
+## Limits
+
+- No real trading, no broker integration, no live EGX feed.
+- No claim of FRA approval.
+- No claim of being first in Egypt before a full competitor scan.
+- Every number in this repository is recomputable from the code.
+
+MIT licensed.
