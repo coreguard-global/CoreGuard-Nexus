@@ -54,7 +54,7 @@ export default function Home() {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-16 px-6 py-16">
       <header className="flex flex-col gap-6">
-        <div className="flex items-center gap-3 text-sm text-muted">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted" dir="ltr">
           <span className="inline-block h-2 w-2 rounded-full bg-accent" />
           <span>CoreGuard Global</span>
           <span className="text-line">/</span>
@@ -113,7 +113,9 @@ export default function Home() {
                 </span>
                 {step.label}
               </span>
-              <span className={`rounded-full border px-3 py-1 text-xs ${stateTone[step.state]}`}>
+              <span
+                className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs ${stateTone[step.state]}`}
+              >
                 {stateLabel[step.state]}
               </span>
             </li>
