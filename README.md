@@ -14,8 +14,8 @@ Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
 | -------------------------------------------------------------- | ----------- |
 | Repository and TypeScript workspace                            | done        |
 | EGX data decision (`docs/DATA.md`)                             | done        |
-| `@nexus/intent` — Investor Intent Passport                     | next        |
-| `@nexus/veritas` — independent decision verification           | not started |
+| `@nexus/intent` — Investor Intent Passport                     | done        |
+| `@nexus/veritas` — independent decision verification           | next        |
 | `@nexus/portfolio` — EGX portfolio engine                      | not started |
 | `@nexus/explain` and `@nexus/scenarios`                        | not started |
 | Three screens (investor, control center, verification console) | not started |
@@ -44,6 +44,12 @@ apps/web          Next.js app (Arabic-first, RTL)
 packages/*        TypeScript engines, one package per engine
 .github/workflows CI: install, lint, typecheck, test, build
 ```
+
+## Engines
+
+`@nexus/intent` — the Investor Intent Passport. Goals, risk capacity, liquidity, constraints and
+authorization, hashed with SHA-256 over a canonical form. `verifyPassport` catches any edit after
+issue and any expired passport or authorization. 15 tests.
 
 ## Data
 
