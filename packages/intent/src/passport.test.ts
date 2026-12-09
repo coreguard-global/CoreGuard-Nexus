@@ -58,7 +58,7 @@ describe('createPassport', () => {
   it('returns a passport with a SHA-256 hash', () => {
     const passport = freshPassport();
     expect(passport.hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(passport.version).toBe('intent-passport/1');
+    expect(passport.version).toBe('intent-passport/2');
     expect(passport.expiresAt).toBe('2027-12-09T09:00:00.000Z');
   });
 
@@ -197,7 +197,7 @@ describe('verifyPassport', () => {
 
   it('rejects an unknown version', () => {
     const passport = freshPassport();
-    const future = { ...passport, version: 'intent-passport/2' } as unknown as Passport;
+    const future = { ...passport, version: 'intent-passport/3' } as unknown as Passport;
     expect(verifyPassport(future, ISSUED_AT).reason).toBe('VERSION_UNSUPPORTED');
   });
 });

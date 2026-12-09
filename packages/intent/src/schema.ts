@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Bump this when the shape or the meaning of a field changes. */
-export const PASSPORT_VERSION = 'intent-passport/1';
+export const PASSPORT_VERSION = 'intent-passport/2';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD');
 

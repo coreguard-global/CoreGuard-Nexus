@@ -34,6 +34,12 @@ const passport = createPassport(checked.value, { ttlDays: 365 });
 const result = verifyPassport(passport); // { valid, reason }
 ```
 
+## Version
+
+The current version is `intent-passport/2`. It moved from `/1` to `/2` when `capacityBasis` became
+required, so the version names the shape and an old passport is refused with `VERSION_UNSUPPORTED`.
+Bump it again when a field is added, removed or changes meaning.
+
 ## Verification reasons
 
 `OK`, `HASH_MISMATCH`, `EXPIRED`, `AUTHORIZATION_EXPIRED`, `VERSION_UNSUPPORTED`, `INVALID_SHAPE`.
