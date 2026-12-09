@@ -19,7 +19,7 @@ const NOW = new Date('2026-12-10T09:00:00.000Z');
 
 function samplePassport(): PassportView {
   return {
-    version: 'intent-passport/1',
+    version: 'intent-passport/2',
     hash: 'a'.repeat(64),
     expiresAt: '2027-12-09T09:00:00.000Z',
     intent: { horizonYears: 3, maxDrawdownTolerance: 0.15 },
