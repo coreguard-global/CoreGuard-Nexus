@@ -18,7 +18,9 @@ read market data. It only compares the numbers in a decision to the limits it wa
 Each verdict is `PASS`, `REVIEW` or `FAIL`. `FAIL` wins over `REVIEW`, and `REVIEW` wins over
 `PASS`. A `REVIEW` asks a human to look; a `FAIL` blocks.
 
-When the passport and the policy set the same limit, the stricter one applies.
+When the passport and the policy set the same limit, the stricter one applies. The single-asset and
+sector caps apply to securities only. Cash is the residual of the portfolio, so it is not capped as
+one asset or one sector.
 
 ## Policy pin
 

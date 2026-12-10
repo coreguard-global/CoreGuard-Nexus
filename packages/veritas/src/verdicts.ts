@@ -64,7 +64,10 @@ function checkIntent(decision: Decision, passport: PassportView, policy: Policy)
     passport.constraints.maxSingleAssetWeight,
     policy.rules.maxSingleAssetWeight,
   );
+  // Cash is the residual of the portfolio, not a concentrated position, so the
+  // single-asset and sector caps do not apply to it.
   for (const holding of decision.holdings) {
+    if (holding.assetClass === 'cash') continue;
     if (holding.weight > singleLimit + WEIGHT_TOLERANCE) {
       findings.push(
         fail(
@@ -78,6 +81,7 @@ function checkIntent(decision: Decision, passport: PassportView, policy: Policy)
   const sectorLimit = stricter(passport.constraints.maxSectorWeight, policy.rules.maxSectorWeight);
   const bySector = new Map<string, number>();
   for (const holding of decision.holdings) {
+    if (holding.assetClass === 'cash') continue;
     bySector.set(holding.sector, (bySector.get(holding.sector) ?? 0) + holding.weight);
   }
   for (const [sector, weight] of bySector) {
