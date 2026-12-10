@@ -4,8 +4,10 @@ A design note. It says what a signature covers, where the key lives, what a veri
 and what a signature does not solve.
 
 **Built:** signing and checking are in `packages/veritas/src/signature.ts`, with the reasons named
-below. **Not built yet:** the `keys/public.json` file, the key generation script, receipt chaining,
-and revocation.
+below. That includes the passport pair `signPassport` and `verifySignedPassport`: the signature
+covers the body, and the check recomputes the passport hash over the exact bytes that were signed.
+**Not built yet:** the `keys/public.json` file, the key generation script, receipt chaining, and
+revocation.
 
 ## The gap today
 

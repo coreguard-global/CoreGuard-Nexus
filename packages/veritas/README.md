@@ -58,17 +58,32 @@ A hash shows an edit. It does not show who wrote the object. `src/signature.ts` 
 signatures over the same canonical bytes that are hashed:
 
 ```ts
-import { createKeyPair, sign, verifySignature, verifySignedReceipt } from '@nexus/veritas';
+import {
+  createKeyPair,
+  signPassport,
+  verifySignedPassport,
+  verifySignedReceipt,
+} from '@nexus/veritas';
 
 const pair = createKeyPair();
-const signed = sign(passport, { privateKey: pair.privateKey, keyId: 'issuer-2026-12' });
-verifySignature(signed, keys, { role: 'issuer' }); // OK, KEY_UNKNOWN, KEY_EXPIRED, ...
+const signed = signPassport(passport, { privateKey: pair.privateKey, keyId: 'issuer-2026-12' });
+verifySignedPassport(signed, keys); // OK, HASH_MISMATCH, SIGNATURE_INVALID, ...
 verifySignedReceipt(signedReceipt, keys); // signature first, then the receipt
 ```
 
 A passport is checked with role `issuer`, and a receipt with role `verifier`. The check runs in
 order: shape, key id, key role, key window, signature. Each failure has its own reason:
 `INVALID_SHAPE`, `KEY_UNKNOWN`, `KEY_WRONG_ROLE`, `KEY_EXPIRED`, `SIGNATURE_INVALID`.
+
+`verifySignedPassport` adds one reason, `HASH_MISMATCH`, for a signature that is good over a body
+that does not match the hash that travels with it.
+
+A passport hash alone shows an edit. It does not show who wrote the passport, because a forger can
+rebuild the body and recompute the hash. `signPassport` signs the body with the issuer key, and the
+hash travels beside the signature. `verifySignedPassport` checks the signature first, then the hash
+of the exact body that was signed. So a forger who rehashes an edited body gets `SIGNATURE_INVALID`,
+and a valid signature with a copied hash gets `HASH_MISMATCH`. The `hash` field is not signed; it is
+recomputed and compared.
 
 The private key never enters this package. A verifier holds public keys only. Read
 `docs/SIGNING.md` for what a signature does and does not prove.

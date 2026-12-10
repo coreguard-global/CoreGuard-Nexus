@@ -50,8 +50,10 @@ The hash is not a signature. It proves integrity only when the verifier holds th
 a trusted place. A forger who edits a passport can recompute the hash, so `verifyPassport`
 returning `OK` means "this body matches this hash", not "the issuer wrote it".
 
-An issuer signature comes with VERITAS, not with this package. Until then, read a passport hash as
-a fingerprint, not as proof of origin.
+An issuer signature lives in VERITAS, not in this package, so this package stays a record and
+nothing more. Sign the passport with `signPassport`, and check it with `verifySignedPassport`. The
+signature covers the body, so a body with a fresh hash still fails. Until you do that, read a
+passport hash as a fingerprint, not as proof of origin.
 
 ## Boundary
 
