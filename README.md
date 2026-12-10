@@ -10,17 +10,18 @@ Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
 
 ## Status
 
-| Step                                                  | State       |
-| ----------------------------------------------------- | ----------- |
-| Repository and TypeScript workspace                   | done        |
-| EGX data decision (`docs/DATA.md`)                    | done        |
-| `@nexus/intent` — Investor Intent Passport            | done        |
-| `@nexus/veritas` — independent decision verification  | done        |
-| `@nexus/portfolio` — EGX portfolio engine             | done        |
-| Worked example in `examples/verification`             | done        |
-| `@nexus/explain` and `@nexus/scenarios`               | next        |
-| The three screens (investor, control center, console) | not started |
-| Documents and pitch material                          | not started |
+| Step                                                    | State       |
+| ------------------------------------------------------- | ----------- |
+| Repository and TypeScript workspace                     | done        |
+| EGX data decision (`docs/DATA.md`)                      | done        |
+| `@nexus/intent` — Investor Intent Passport              | done        |
+| `@nexus/veritas` — independent decision verification    | done        |
+| `@nexus/portfolio` — EGX portfolio engine               | done        |
+| Worked example in `examples/verification`               | done        |
+| `@nexus/explain` — plain-Arabic reasons for the weights | done        |
+| `@nexus/scenarios` — what-if and stress tests           | next        |
+| The three screens (investor, control center, console)   | not started |
+| Documents and pitch material                            | not started |
 
 ## Run
 
@@ -61,6 +62,11 @@ passport and the policy. The package holds no portfolio logic.
 measured EGX 30 drawdown, split equally across ten EGX 30 names, then held to the single-asset and
 sector caps. The rest is cash. It returns a decision in the shape VERITAS reads, and it holds no
 verification rules.
+
+`@nexus/explain` — why the weights were chosen, in plain Arabic. It reads a decision, the investor's
+limits and the measured market fall, and writes five sections: equity and cash, the weights, the
+limits, the loss against the tolerance, and the trade. Every number in the text comes from the
+input and is also returned as data. It chooses nothing and judges nothing.
 
 ## Data
 
