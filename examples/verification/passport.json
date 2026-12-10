@@ -37,13 +37,8 @@
   "constraints": {
     "maxSingleAssetWeight": 0.25,
     "maxSectorWeight": 0.4,
-    "allowedAssetClasses": [
-      "equity",
-      "cash"
-    ],
-    "excludedSymbols": [
-      "TABL"
-    ],
+    "allowedAssetClasses": ["equity", "cash"],
+    "excludedSymbols": ["TABL"],
     "rebalanceBandPct": 0.05
   },
   "authorization": {

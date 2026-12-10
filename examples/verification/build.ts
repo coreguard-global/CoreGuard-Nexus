@@ -6,6 +6,7 @@
  * The drawdown is measured from the synthetic EGX series in `data/`, not typed
  * in by hand.
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,6 +63,17 @@ const decision = allocate({
 
 writeFileSync(join(HERE, 'passport.json'), `${JSON.stringify(passport, null, 2)}\n`);
 writeFileSync(join(HERE, 'decision.json'), `${JSON.stringify(decision, null, 2)}\n`);
+
+// Keep the two files in the repository style, so a rebuild is a no-op in git.
+try {
+  const biome = join(ROOT, 'node_modules', '.bin', 'biome');
+  execFileSync(biome, ['format', '--write', 'passport.json', 'decision.json'], {
+    cwd: HERE,
+    stdio: 'ignore',
+  });
+} catch {
+  console.log('biome did not run; run `npm run format` before you commit');
+}
 
 console.log('wrote examples/verification/passport.json');
 console.log('wrote examples/verification/decision.json');
