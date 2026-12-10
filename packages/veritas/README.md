@@ -82,5 +82,6 @@ otherwise compare false against every limit and come back as a `PASS`.
 ## Boundary
 
 The package imports `zod` and `node:crypto` only. It reads a passport through a plain shape
-(`PassportView`), not through `@nexus/identity` — the passport is not imported. `src/boundary.test.ts`
-fails the build if another `@nexus` package appears, or if portfolio words appear in the source.
+(`PassportView`), not through `@nexus/intent`, so it can check a passport it did not issue.
+`src/boundary.test.ts` fails the build if another `@nexus` package appears, or if portfolio words
+appear in the source.
