@@ -2,11 +2,13 @@ name: Lockfile sync
 
 # CI uses `npm ci`, which needs package-lock.json to match every workspace
 # package. This workflow creates the lockfile when it is missing, and regenerates
-# it when a new workspace package made it out of date. It stays quiet otherwise.
+# it when a new workspace package made it out of date. It runs on every branch,
+# so a branch that declares a new dependency gets the lockfile committed to the
+# branch itself. It stays quiet otherwise.
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
