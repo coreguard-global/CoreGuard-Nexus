@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   type AllocateInput,
@@ -187,5 +190,74 @@ describe('allocate', () => {
     for (const holding of equity) {
       expect(holding.weight).toBe(first);
     }
+  });
+});
+
+const ANCHORS = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  'data',
+  'egx30-anchors.csv',
+);
+
+/**
+ * The deepest fall from a peak in the real EGX 30 closes, as a positive share.
+ * These 36 closes are sampled, not every session, so this is a lower bound on
+ * the true drawdown: a fall between two samples is not seen here.
+ */
+function measuredDrawdown(): number {
+  const closes = readFileSync(ANCHORS, 'utf8')
+    .trim()
+    .split('\n')
+    .slice(1)
+    .map((row) => Number(row.split(',')[1]))
+    .filter((value) => Number.isFinite(value));
+
+  let peak = closes[0] ?? 0;
+  let worst = 0;
+  for (const close of closes) {
+    if (close > peak) peak = close;
+    if (peak > 0) worst = Math.max(worst, (peak - close) / peak);
+  }
+  return worst;
+}
+
+describe('allocate with the measured EGX 30 drawdown', () => {
+  const atFullEquity = measuredDrawdown();
+
+  function withRealDrawdown(tolerance: number) {
+    const intent = sampleIntent();
+    intent.maxDrawdownTolerance = tolerance;
+    return allocate(
+      sampleInput({
+        intent,
+        equityDrawdown: { atFullEquity, source: 'data/egx30-anchors.csv' },
+        portfolioValueEgp: 250_000,
+      }),
+    );
+  }
+
+  it('reads a 10.22% fall from the 36 real closes', () => {
+    expect(atFullEquity).toBeCloseTo(0.10219, 5);
+  });
+
+  it('keeps the estimated drawdown under a 15% tolerance', () => {
+    const decision = withRealDrawdown(0.15);
+    expect(decision.estimatedMaxDrawdown).toBeLessThanOrEqual(0.15);
+    // The anchors fell less than the tolerance, so the whole book is in equity.
+    expect(decision.estimatedMaxDrawdown).toBeCloseTo(atFullEquity, 4);
+    expect(decision.holdings.find((holding) => holding.symbol === 'CASH')).toBeUndefined();
+    expect(decision.evidence.marketData).toBe('data/egx30-anchors.csv');
+  });
+
+  it('keeps the estimated drawdown under a tolerance tighter than the fall', () => {
+    const decision = withRealDrawdown(0.08);
+    expect(decision.estimatedMaxDrawdown).toBeLessThanOrEqual(0.08);
+    expect(decision.estimatedMaxDrawdown).toBeCloseTo(0.08, 4);
+    const cash = decision.holdings.find((holding) => holding.symbol === 'CASH');
+    expect(cash?.weight).toBeGreaterThan(0.2);
+    expect(decision.rationale).toContain('10.2%');
   });
 });
