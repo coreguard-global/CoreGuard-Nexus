@@ -10,16 +10,16 @@ Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
 
 ## Status
 
-| Step                                                           | State       |
-| -------------------------------------------------------------- | ----------- |
-| Repository and TypeScript workspace                            | done        |
-| EGX data decision (`docs/DATA.md`)                             | done        |
-| `@nexus/intent` — Investor Intent Passport                     | done        |
-| `@nexus/veritas` — independent decision verification           | done        |
-| `@nexus/portfolio` — EGX portfolio engine                      | done        |
-| `@nexus/explain` and `@nexus/scenarios`                        | next        |
-| The three screens (investor, control center, console)           | not started |
-| Documents and pitch material                                   | not started |
+| Step                                                  | State       |
+| ----------------------------------------------------- | ----------- |
+| Repository and TypeScript workspace                   | done        |
+| EGX data decision (`docs/DATA.md`)                    | done        |
+| `@nexus/intent` — Investor Intent Passport            | done        |
+| `@nexus/veritas` — independent decision verification  | done        |
+| `@nexus/portfolio` — EGX portfolio engine             | done        |
+| `@nexus/explain` and `@nexus/scenarios`               | next        |
+| The three screens (investor, control center, console) | not started |
+| Documents and pitch material                          | not started |
 
 ## Run
 
