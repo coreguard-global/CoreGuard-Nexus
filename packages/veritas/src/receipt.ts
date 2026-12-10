@@ -29,7 +29,9 @@ const verdictSchema = z.object({
   findings: z.array(findingSchema),
 });
 
-const receiptBodySchema = z.object({
+// A receipt with a field it does not define is not the receipt we issued, so
+// unknown keys are refused instead of dropped.
+const receiptBodySchema = z.strictObject({
   version: z.literal(RECEIPT_VERSION),
   issuedAt: isoDateTime,
   decisionId: z.string().min(1),
@@ -121,33 +123,39 @@ export function issueReceipt(input: IssueInput): EvidenceReceipt {
  * Check a receipt without trusting the caller. The hash is recomputed from the
  * body, the four verdicts must be the four verdicts, and each status must
  * follow from its own findings, so a receipt cannot claim a PASS over a FAIL.
+ *
+ * The input is `unknown` on purpose: a receipt arrives as JSON, so the first
+ * question is whether it is a receipt at all.
  */
-export function verifyReceipt(receipt: EvidenceReceipt): ReceiptResult {
-  if (receipt.version !== RECEIPT_VERSION) {
+export function verifyReceipt(receipt: unknown): ReceiptResult {
+  if (typeof receipt !== 'object' || receipt === null || Array.isArray(receipt)) {
+    return { valid: false, reason: 'INVALID_SHAPE' };
+  }
+  if ((receipt as { version?: unknown }).version !== RECEIPT_VERSION) {
     return { valid: false, reason: 'VERSION_UNSUPPORTED' };
   }
 
-  const { hash, ...body } = receipt;
-  const parsed = receiptBodySchema.safeParse(body);
+  const parsed = receiptSchema.safeParse(receipt);
   if (!parsed.success) {
     return { valid: false, reason: 'INVALID_SHAPE' };
   }
 
-  if (hashOf(parsed.data) !== hash) {
+  const { hash, ...body } = parsed.data;
+  if (hashOf(body) !== hash) {
     return { valid: false, reason: 'HASH_MISMATCH' };
   }
 
-  if (parsed.data.verdicts.map((verdict) => verdict.id).join() !== VERDICT_IDS.join()) {
+  if (body.verdicts.map((verdict) => verdict.id).join() !== VERDICT_IDS.join()) {
     return { valid: false, reason: 'VERDICT_MISMATCH' };
   }
 
-  for (const verdict of parsed.data.verdicts) {
+  for (const verdict of body.verdicts) {
     if (verdictOf(verdict.id, verdict.findings).status !== verdict.status) {
       return { valid: false, reason: 'VERDICT_MISMATCH' };
     }
   }
 
-  if (overallOf(parsed.data.verdicts) !== parsed.data.overall) {
+  if (overallOf(body.verdicts) !== body.overall) {
     return { valid: false, reason: 'OVERALL_MISMATCH' };
   }
 
