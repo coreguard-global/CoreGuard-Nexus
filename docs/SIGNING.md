@@ -6,8 +6,9 @@ and what a signature does not solve.
 **Built:** signing and checking are in `packages/veritas/src/signature.ts`, with the reasons named
 below. That includes the passport pair `signPassport` and `verifySignedPassport`: the signature
 covers the body, and the check recomputes the passport hash over the exact bytes that were signed.
-**Not built yet:** the `keys/public.json` file, the key generation script, receipt chaining, and
-revocation.
+The public list `keys/public.json` and the generator `scripts/issuer-key.ts` are built too, and
+`test/issuer-key.test.ts` proves that a passport signed with a generated key verifies against the
+list that key was added to. **Not built yet:** receipt chaining and revocation.
 
 ## The gap today
 
@@ -73,6 +74,23 @@ Public keys live in a small file in the repository, `keys/public.json`, with one
 
 A key id looks like `issuer-2026-12`. The envelope carries the key id, so a verifier with several
 public keys picks the right one and knows which key to blame if a signature fails.
+
+## Making a key
+
+The script makes an Ed25519 pair, writes the private half outside the repository with mode `0600`,
+and adds only the public half to the list:
+
+```bash
+npm run key:issuer -- --id issuer-2026-12 --private ~/nexus-issuer-2026-12.pem
+```
+
+It refuses a private path inside the repository, refuses to replace an existing private file without
+`--force`, and never prints private key material. `--role`, `--valid-from`, `--valid-to` and `--list`
+change the entry. Existing entries stay in the list, so a rotation does not break old signatures.
+
+`keys/public.json` holds one demo issuer entry, `issuer-2026-12`, made on 2026-12-10. Its private
+half was written outside this repository and is not kept here, so the entry shows the format and the
+check path; a real issuer must make its own key and hold the private half itself.
 
 Rotation: make a new key id, publish it before you use it, stop signing with the old one at its
 `validTo`. Old receipts keep checking, because their key id stays in the list with its old window.
