@@ -16,9 +16,9 @@ Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
 | EGX data decision (`docs/DATA.md`)                             | done        |
 | `@nexus/intent` — Investor Intent Passport                     | done        |
 | `@nexus/veritas` — independent decision verification           | done        |
-| `@nexus/portfolio` — EGX portfolio engine                      | next        |
-| `@nexus/explain` and `@nexus/scenarios`                        | not started |
-| Three screens (investor, control center, verification console) | not started |
+| `@nexus/portfolio` — EGX portfolio engine                      | done        |
+| `@nexus/explain` and `@nexus/scenarios`                        | next        |
+| The three screens (investor, control center, console)           | not started |
 | Documents and pitch material                                   | not started |
 
 ## Run
@@ -54,6 +54,11 @@ constraints), `AUTHORIZATION` (inside the granted scope, value cap and automatio
 `SUITABILITY` (inside the drawdown tolerance and horizon) and `EVIDENCE` (required inputs present,
 policy matches its pin). A policy is pinned by SHA-256, and every receipt pins the decision, the
 passport and the policy. The package holds no portfolio logic.
+
+`@nexus/portfolio` — the EGX portfolio engine. Equity share is the drawdown tolerance over the
+measured EGX 30 drawdown, split equally across ten EGX 30 names, then held to the single-asset and
+sector caps. The rest is cash. It returns a decision in the shape VERITAS reads, and it holds no
+verification rules.
 
 ## Data
 
