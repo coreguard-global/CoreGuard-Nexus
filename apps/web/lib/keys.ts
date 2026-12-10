@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { repoRoot } from './repo';
 
 /**
  * The trusted public key list, read from `keys/public.json` at render time.
@@ -16,9 +17,11 @@ export type KeyEntry = {
   validTo: string;
 };
 
-/** The repo root, from the app folder (`apps/web`) where Next runs. */
-const KEYS_PATH = join(process.cwd(), '..', '..', 'keys', 'public.json');
+/** The key list, found from wherever the build starts. Resolved on call. */
+function keysPath(): string {
+  return join(repoRoot(), 'keys', 'public.json');
+}
 
 export function readKeyList(): KeyEntry[] {
-  return JSON.parse(readFileSync(KEYS_PATH, 'utf8')) as KeyEntry[];
+  return JSON.parse(readFileSync(keysPath(), 'utf8')) as KeyEntry[];
 }

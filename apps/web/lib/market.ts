@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { repoRoot } from './repo';
 
 /**
  * The market facts the demo screens show. The fall is measured from the
@@ -17,13 +18,14 @@ export type MarketFall = {
   troughDate: string;
 };
 
-/** The repo root, from the app folder (`apps/web`) where Next runs. */
-const ROOT = join(process.cwd(), '..', '..');
-const SERIES_PATH = join(ROOT, 'data', 'egx30-synthetic-daily.csv');
+/** The series file, found from wherever the build starts. Resolved on call. */
+function seriesPath(): string {
+  return join(repoRoot(), 'data', 'egx30-synthetic-daily.csv');
+}
 
 /** Peak-to-trough fall of the close series, as a positive share. */
 export function readMarketFall(): MarketFall {
-  const rows = readFileSync(SERIES_PATH, 'utf8')
+  const rows = readFileSync(seriesPath(), 'utf8')
     .trim()
     .split('\n')
     .slice(1)
