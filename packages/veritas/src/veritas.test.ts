@@ -6,6 +6,7 @@ import {
   type EvidenceReceipt,
   evaluateDecision,
   hashDecision,
+  hashOf,
   hashPolicy,
   issueReceipt,
   type PassportView,
@@ -243,6 +244,23 @@ describe('evaluateDecision', () => {
     const evaluation = evaluate({ passport, decision: { estimatedMaxDrawdown: 0.18 } });
     expect(evaluation.overall).toBe('FAIL');
   });
+
+  it('rejects a malformed decision instead of passing it', () => {
+    const decision = sampleDecision();
+    decision.holdings[0] = {
+      symbol: 'COMI',
+      assetClass: 'equity',
+      sector: 'banks',
+      weight: Number.NaN,
+    };
+    // A NaN weight is false against every limit, so it would read as a PASS.
+    expect(() => evaluate({ decision })).toThrow();
+  });
+
+  it('rejects a decision outside the published shape', () => {
+    const decision = { ...sampleDecision(), holdings: [] };
+    expect(() => evaluate({ decision })).toThrow();
+  });
 });
 
 describe('policy pin', () => {
@@ -380,8 +398,34 @@ describe('evidence receipt', () => {
     expect(verifyReceipt(receipt)).toEqual({ valid: true, reason: 'OK' });
   });
 
-  it('reports the overall status', () => {
-    expect(issue().overall).toBe('PASS');
+  it('rejects a verdict that claims PASS over its own FAIL finding', () => {
+    const failed = issueReceipt({
+      decision: { ...sampleDecision(), estimatedMaxDrawdown: 0.19 },
+      passport: samplePassport(),
+      policy: samplePolicy(),
+      now: NOW,
+      issuedAt: NOW,
+    });
+    const { hash: _hash, ...body } = failed;
+    const claimsPass = {
+      ...body,
+      verdicts: body.verdicts.map((verdict) =>
+        verdict.id === 'SUITABILITY' ? { ...verdict, status: 'PASS' as const } : verdict,
+      ),
+    };
+    const forged = { ...claimsPass, hash: hashOf(claimsPass) };
+    expect(verifyReceipt(forged)).toEqual({ valid: false, reason: 'VERDICT_MISMATCH' });
+  });
+
+  it('rejects a receipt that reports the same verdict twice', () => {
+    const receipt = issue();
+    const { hash: _hash, ...body } = receipt;
+    const repeated = {
+      ...body,
+      verdicts: body.verdicts.map((verdict) => ({ ...verdict, id: 'INTENT' as const })),
+    };
+    const forged = { ...repeated, hash: hashOf(repeated) };
+    expect(verifyReceipt(forged)).toEqual({ valid: false, reason: 'VERDICT_MISMATCH' });
   });
 });
 
