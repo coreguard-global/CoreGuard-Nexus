@@ -1,0 +1,10 @@
+[
+  {
+    "keyId": "issuer-2026-12",
+    "role": "issuer",
+    "algorithm": "ed25519",
+    "publicKey": "MCowBQYDK2VwAyEAMUD/K1EEvPaVkF7V7ocWX6prQbQi4OeGGKwX/PfZOm4=",
+    "validFrom": "2026-12-10T00:00:00.000Z",
+    "validTo": "2028-12-10T00:00:00.000Z"
+  }
+]

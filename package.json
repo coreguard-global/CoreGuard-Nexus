@@ -13,6 +13,7 @@
   },
   "scripts": {
     "data:egx": "node scripts/generate-egx30.ts",
+    "key:issuer": "node scripts/issuer-key.ts",
     "example:verdict": "tsx examples/verification/run.ts",
     "example:verdict:build": "tsx examples/verification/build.ts",
     "predev": "npm run data:egx",
