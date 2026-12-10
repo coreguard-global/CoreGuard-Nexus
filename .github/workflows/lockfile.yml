@@ -1,12 +1,15 @@
 name: Lockfile sync
 
 # CI uses `npm ci`, which needs package-lock.json to match every workspace
-# package. This workflow creates the lockfile when it is missing, and regenerates
-# it when a new workspace package made it out of date. It stays quiet otherwise.
+# package. `npm ci --dry-run` does not catch a declared workspace dependency
+# that the lockfile does not list, because npm links workspace packages without
+# reading the lock. So this workflow always regenerates the lock and commits it
+# when the result differs. It runs on every branch, so a branch that declares a
+# new dependency gets the lockfile committed to that branch.
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   workflow_dispatch:
 
 permissions:
@@ -25,32 +28,16 @@ jobs:
         with:
           node-version: 24
 
-      - name: Check the lockfile
-        id: check
-        run: |
-          if [ ! -f package-lock.json ]; then
-            echo "sync=true" >> "$GITHUB_OUTPUT"
-            echo "lockfile is missing"
-          elif npm ci --dry-run --no-audit --no-fund > /dev/null 2>&1; then
-            echo "sync=false" >> "$GITHUB_OUTPUT"
-            echo "lockfile is in sync"
-          else
-            echo "sync=true" >> "$GITHUB_OUTPUT"
-            echo "lockfile is out of date"
-          fi
-
       - name: Regenerate the lockfile
-        if: steps.check.outputs.sync == 'true'
         run: npm install --package-lock-only --no-audit --no-fund
 
       - name: Commit the lockfile
-        if: steps.check.outputs.sync == 'true'
         run: |
           git config user.name "coreguard-bot"
           git config user.email "noreply@coreguard.local"
           git add package-lock.json
           if git diff --cached --quiet; then
-            echo "nothing to commit"
+            echo "lockfile is already in sync"
             exit 0
           fi
           git commit -m "chore: sync package-lock.json with the workspace packages"
