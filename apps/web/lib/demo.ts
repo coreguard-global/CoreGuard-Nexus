@@ -19,11 +19,6 @@ import { readMarketFall } from './market';
  * One demo investor, one decision, one receipt. Every number on the screens
  * comes from this file and from the engines it calls. The clock is fixed, so
  * the same build prints the same values, and the hashes are stable.
- *
- * The screens import the workspace engines by name. They are not declared in
- * `apps/web/package.json`, because the committed lockfile is shared with every
- * package and the root workspace already links them into `node_modules`. The
- * lockfile stays as it is, and `npm ci` keeps working.
  */
 
 export const DEMO_NOW = new Date('2026-12-10T10:00:00.000Z');
