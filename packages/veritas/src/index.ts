@@ -1,4 +1,4 @@
-export { canonicalize } from './canonical';
+export { canonicalize, hashOf } from './canonical';
 export {
   hashPolicy,
   type PinReason,
@@ -16,7 +16,6 @@ export {
   type ReceiptReason,
   type ReceiptResult,
   receiptSchema,
-  receiptStatus,
   verifyReceipt,
 } from './receipt';
 export {
@@ -43,6 +42,7 @@ export {
   evaluateDecision,
   type Finding,
   overallOf,
+  VERDICT_IDS,
   type Verdict,
   type VerdictId,
   type VerdictStatus,

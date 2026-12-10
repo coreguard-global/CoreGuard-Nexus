@@ -1,6 +1,15 @@
-import type { Decision, PassportView, Policy } from './schema';
+import {
+  type Decision,
+  decisionSchema,
+  type PassportView,
+  type Policy,
+  passportViewSchema,
+  policySchema,
+} from './schema';
 
-export type VerdictId = 'INTENT' | 'AUTHORIZATION' | 'SUITABILITY' | 'EVIDENCE';
+/** The four verdicts, in the order every receipt reports them. */
+export const VERDICT_IDS = ['INTENT', 'AUTHORIZATION', 'SUITABILITY', 'EVIDENCE'] as const;
+export type VerdictId = (typeof VERDICT_IDS)[number];
 export type VerdictStatus = 'PASS' | 'FAIL' | 'REVIEW';
 
 /** A finding is a reason, not a score. `FAIL` blocks, `REVIEW` asks a human. */
@@ -28,7 +37,8 @@ export type EvaluateInput = {
   now?: Date;
 };
 
-const WEIGHT_TOLERANCE = 1e-6;
+/** Weights and shares are given to four decimals, so a millionth is noise. */
+const TOLERANCE = 1e-6;
 
 function fail(code: string, message: string): Finding {
   return { code, message, severity: 'FAIL' };
@@ -38,7 +48,8 @@ function review(code: string, message: string): Finding {
   return { code, message, severity: 'REVIEW' };
 }
 
-function toVerdict(id: VerdictId, findings: Finding[]): Verdict {
+/** The status a verdict gets from its findings. One rule, used everywhere. */
+export function verdictOf(id: VerdictId, findings: Finding[]): Verdict {
   if (findings.some((finding) => finding.severity === 'FAIL')) {
     return { id, status: 'FAIL', findings };
   }
@@ -48,19 +59,15 @@ function toVerdict(id: VerdictId, findings: Finding[]): Verdict {
   return { id, status: 'PASS', findings };
 }
 
-/** The stricter of the investor's limit and the verifier's limit. */
-function stricter(left: number, right: number): number {
-  return Math.min(left, right);
-}
-
 function checkIntent(decision: Decision, passport: PassportView, policy: Policy): Finding[] {
   const findings: Finding[] = [];
   const total = decision.holdings.reduce((sum, holding) => sum + holding.weight, 0);
-  if (Math.abs(total - 1) > WEIGHT_TOLERANCE) {
+  if (Math.abs(total - 1) > TOLERANCE) {
     findings.push(fail('WEIGHTS_NOT_NORMALISED', `weights add up to ${total.toFixed(6)}, not 1`));
   }
 
-  const singleLimit = stricter(
+  // The stricter of the investor's limit and the verifier's limit applies.
+  const singleLimit = Math.min(
     passport.constraints.maxSingleAssetWeight,
     policy.rules.maxSingleAssetWeight,
   );
@@ -68,7 +75,7 @@ function checkIntent(decision: Decision, passport: PassportView, policy: Policy)
   // single-asset and sector caps do not apply to it.
   for (const holding of decision.holdings) {
     if (holding.assetClass === 'cash') continue;
-    if (holding.weight > singleLimit + WEIGHT_TOLERANCE) {
+    if (holding.weight > singleLimit + TOLERANCE) {
       findings.push(
         fail(
           'SINGLE_ASSET_LIMIT',
@@ -78,14 +85,14 @@ function checkIntent(decision: Decision, passport: PassportView, policy: Policy)
     }
   }
 
-  const sectorLimit = stricter(passport.constraints.maxSectorWeight, policy.rules.maxSectorWeight);
+  const sectorLimit = Math.min(passport.constraints.maxSectorWeight, policy.rules.maxSectorWeight);
   const bySector = new Map<string, number>();
   for (const holding of decision.holdings) {
     if (holding.assetClass === 'cash') continue;
     bySector.set(holding.sector, (bySector.get(holding.sector) ?? 0) + holding.weight);
   }
   for (const [sector, weight] of bySector) {
-    if (weight > sectorLimit + WEIGHT_TOLERANCE) {
+    if (weight > sectorLimit + TOLERANCE) {
       findings.push(
         fail('SECTOR_LIMIT', `sector ${sector} is ${weight}, above the limit ${sectorLimit}`),
       );
@@ -104,7 +111,7 @@ function checkIntent(decision: Decision, passport: PassportView, policy: Policy)
     }
   }
 
-  const excluded = new Set(passport.constraints.excludedSymbols);
+  const excluded = new Set<string>(passport.constraints.excludedSymbols);
   for (const holding of decision.holdings) {
     if (excluded.has(holding.symbol)) {
       findings.push(fail('SYMBOL_EXCLUDED', `${holding.symbol} is excluded by the passport`));
@@ -140,7 +147,7 @@ function checkAuthorization(
     findings.push(fail('SCOPE_EXCEEDED', `scope ${scope} allows hold or rebalance only`));
   }
 
-  const valueLimit = stricter(
+  const valueLimit = Math.min(
     passport.authorization.maxOrderValueEgp,
     policy.rules.maxOrderValueEgp,
   );
@@ -164,11 +171,11 @@ function checkAuthorization(
 
 function checkSuitability(decision: Decision, passport: PassportView, policy: Policy): Finding[] {
   const findings: Finding[] = [];
-  const drawdownLimit = stricter(
+  const drawdownLimit = Math.min(
     passport.intent.maxDrawdownTolerance,
     policy.rules.maxDrawdownTolerance,
   );
-  if (decision.estimatedMaxDrawdown > drawdownLimit + WEIGHT_TOLERANCE) {
+  if (decision.estimatedMaxDrawdown > drawdownLimit + TOLERANCE) {
     findings.push(
       fail(
         'DRAWDOWN_LIMIT',
@@ -206,17 +213,21 @@ function checkEvidence(decision: Decision, policy: Policy): Finding[] {
 /**
  * Run the four verdicts. VERITAS reads the decision, the passport and the
  * policy. It does not choose assets, weights or trades.
+ *
+ * The shapes are checked first and a wrong one throws. A malformed number would
+ * otherwise compare false against every limit and come back as a PASS.
  */
 export function evaluateDecision(input: EvaluateInput): Evaluation {
+  const decision = decisionSchema.parse(input.decision);
+  const passport = passportViewSchema.parse(input.passport);
+  const policy = policySchema.parse(input.policy);
   const now = input.now ?? new Date();
+
   const verdicts: Verdict[] = [
-    toVerdict('INTENT', checkIntent(input.decision, input.passport, input.policy)),
-    toVerdict(
-      'AUTHORIZATION',
-      checkAuthorization(input.decision, input.passport, input.policy, now),
-    ),
-    toVerdict('SUITABILITY', checkSuitability(input.decision, input.passport, input.policy)),
-    toVerdict('EVIDENCE', checkEvidence(input.decision, input.policy)),
+    verdictOf('INTENT', checkIntent(decision, passport, policy)),
+    verdictOf('AUTHORIZATION', checkAuthorization(decision, passport, policy, now)),
+    verdictOf('SUITABILITY', checkSuitability(decision, passport, policy)),
+    verdictOf('EVIDENCE', checkEvidence(decision, policy)),
   ];
 
   return { verdicts, overall: overallOf(verdicts) };

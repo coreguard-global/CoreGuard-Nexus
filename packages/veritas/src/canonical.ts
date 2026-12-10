@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 /**
  * Stable JSON: object keys are sorted, undefined values are dropped, arrays keep
  * their order. Two objects with the same content always give the same string,
@@ -9,6 +11,11 @@
  */
 export function canonicalize(value: unknown): string {
   return JSON.stringify(sortValue(value));
+}
+
+/** SHA-256 over the canonical form. Every hash in this package is this call. */
+export function hashOf(value: unknown): string {
+  return createHash('sha256').update(canonicalize(value), 'utf8').digest('hex');
 }
 
 function sortValue(value: unknown): unknown {

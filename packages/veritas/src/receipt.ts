@@ -1,15 +1,20 @@
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { canonicalize } from './canonical';
+import { hashOf } from './canonical';
 import { hashPolicy, type PolicyPin, verifyPolicyPin } from './policy';
-import { type Decision, type PassportView, type Policy, RECEIPT_VERSION } from './schema';
 import {
-  type Evaluation,
+  type Decision,
+  isoDateTime,
+  type PassportView,
+  type Policy,
+  RECEIPT_VERSION,
+} from './schema';
+import {
   evaluateDecision,
   type Finding,
   overallOf,
+  VERDICT_IDS,
   type Verdict,
-  type VerdictStatus,
+  verdictOf,
 } from './verdicts';
 
 const findingSchema = z.object({
@@ -19,20 +24,20 @@ const findingSchema = z.object({
 });
 
 const verdictSchema = z.object({
-  id: z.enum(['INTENT', 'AUTHORIZATION', 'SUITABILITY', 'EVIDENCE']),
+  id: z.enum(VERDICT_IDS),
   status: z.enum(['PASS', 'FAIL', 'REVIEW']),
   findings: z.array(findingSchema),
 });
 
 const receiptBodySchema = z.object({
   version: z.literal(RECEIPT_VERSION),
-  issuedAt: z.string(),
+  issuedAt: isoDateTime,
   decisionId: z.string().min(1),
   decisionHash: z.string().regex(/^[0-9a-f]{64}$/),
   passportHash: z.string().regex(/^[0-9a-f]{64}$/),
   policyHash: z.string().regex(/^[0-9a-f]{64}$/),
   overall: z.enum(['PASS', 'FAIL', 'REVIEW']),
-  verdicts: z.array(verdictSchema).length(4),
+  verdicts: z.array(verdictSchema).length(VERDICT_IDS.length),
 });
 
 export const receiptSchema = receiptBodySchema.extend({
@@ -57,21 +62,14 @@ export type ReceiptReason =
   | 'HASH_MISMATCH'
   | 'VERSION_UNSUPPORTED'
   | 'INVALID_SHAPE'
+  | 'VERDICT_MISMATCH'
   | 'OVERALL_MISMATCH';
 
 export type ReceiptResult = { valid: boolean; reason: ReceiptReason };
 
-function sha256(text: string): string {
-  return createHash('sha256').update(text, 'utf8').digest('hex');
-}
-
 /** SHA-256 over the canonical form of the decision. */
 export function hashDecision(decision: Decision): string {
-  return sha256(canonicalize(decision));
-}
-
-function hashReceiptBody(body: ReceiptBody): string {
-  return sha256(canonicalize(body));
+  return hashOf(decision);
 }
 
 /**
@@ -80,33 +78,30 @@ function hashReceiptBody(body: ReceiptBody): string {
  */
 export function issueReceipt(input: IssueInput): EvidenceReceipt {
   const now = input.now ?? new Date();
-  const evaluation: Evaluation = evaluateDecision({
+  const evaluation = evaluateDecision({
     decision: input.decision,
     passport: input.passport,
     policy: input.policy,
     now,
   });
 
-  const verdicts: Verdict[] = evaluation.verdicts.map((verdict) => ({
-    ...verdict,
-    findings: [...verdict.findings],
-  }));
-
+  const pinFindings: Finding[] = [];
   if (input.pin) {
     const check = verifyPolicyPin(input.policy, input.pin);
     if (!check.valid) {
-      const finding: Finding = {
+      pinFindings.push({
         code: 'POLICY_PIN_MISMATCH',
         message: `policy does not match its pin: ${check.reason}`,
         severity: 'FAIL',
-      };
-      const evidence = verdicts.find((verdict) => verdict.id === 'EVIDENCE');
-      if (evidence) {
-        evidence.findings.push(finding);
-        evidence.status = 'FAIL';
-      }
+      });
     }
   }
+
+  const verdicts: Verdict[] = evaluation.verdicts.map((verdict) =>
+    verdict.id === 'EVIDENCE' && pinFindings.length > 0
+      ? verdictOf('EVIDENCE', [...verdict.findings, ...pinFindings])
+      : verdict,
+  );
 
   const body: ReceiptBody = {
     version: RECEIPT_VERSION,
@@ -119,12 +114,13 @@ export function issueReceipt(input: IssueInput): EvidenceReceipt {
     verdicts,
   };
 
-  return { ...body, hash: hashReceiptBody(body) };
+  return { ...body, hash: hashOf(body) };
 }
 
 /**
  * Check a receipt without trusting the caller. The hash is recomputed from the
- * body, and the overall status must agree with the four verdicts.
+ * body, the four verdicts must be the four verdicts, and each status must
+ * follow from its own findings, so a receipt cannot claim a PASS over a FAIL.
  */
 export function verifyReceipt(receipt: EvidenceReceipt): ReceiptResult {
   if (receipt.version !== RECEIPT_VERSION) {
@@ -137,8 +133,18 @@ export function verifyReceipt(receipt: EvidenceReceipt): ReceiptResult {
     return { valid: false, reason: 'INVALID_SHAPE' };
   }
 
-  if (hashReceiptBody(parsed.data) !== hash) {
+  if (hashOf(parsed.data) !== hash) {
     return { valid: false, reason: 'HASH_MISMATCH' };
+  }
+
+  if (parsed.data.verdicts.map((verdict) => verdict.id).join() !== VERDICT_IDS.join()) {
+    return { valid: false, reason: 'VERDICT_MISMATCH' };
+  }
+
+  for (const verdict of parsed.data.verdicts) {
+    if (verdictOf(verdict.id, verdict.findings).status !== verdict.status) {
+      return { valid: false, reason: 'VERDICT_MISMATCH' };
+    }
   }
 
   if (overallOf(parsed.data.verdicts) !== parsed.data.overall) {
@@ -146,9 +152,4 @@ export function verifyReceipt(receipt: EvidenceReceipt): ReceiptResult {
   }
 
   return { valid: true, reason: 'OK' };
-}
-
-/** The verdict status a receipt reports, for a screen or a log line. */
-export function receiptStatus(receipt: EvidenceReceipt): VerdictStatus {
-  return receipt.overall;
 }

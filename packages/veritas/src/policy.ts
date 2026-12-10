@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { canonicalize } from './canonical';
+import { hashOf } from './canonical';
 import type { Policy } from './schema';
 
 /** A policy hash, kept with the receipt so a later policy edit is visible. */
@@ -16,7 +15,7 @@ export type PinResult = { valid: boolean; reason: PinReason };
 
 /** SHA-256 over the canonical form of the policy. */
 export function hashPolicy(policy: Policy): string {
-  return createHash('sha256').update(canonicalize(policy), 'utf8').digest('hex');
+  return hashOf(policy);
 }
 
 export function pinPolicy(policy: Policy, pinnedAt: Date = new Date()): PolicyPin {

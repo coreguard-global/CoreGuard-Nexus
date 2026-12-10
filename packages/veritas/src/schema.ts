@@ -7,7 +7,8 @@ export const POLICY_VERSION = 'veritas-policy/1';
 
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/, 'expected a SHA-256 hex digest');
 
-const isoDateTime = z
+/** A date-time string that `Date.parse` understands. */
+export const isoDateTime = z
   .string()
   .refine((value) => !Number.isNaN(Date.parse(value)), 'expected an ISO date-time');
 

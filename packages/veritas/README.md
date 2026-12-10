@@ -31,8 +31,16 @@ different version. A receipt carries the policy hash, so a later policy edit is 
 ## Evidence receipt
 
 `issueReceipt` runs the verdicts and writes a receipt. The receipt pins three hashes: the decision,
-the passport and the policy. `verifyReceipt` recomputes the receipt hash and checks that the overall
-status agrees with the four verdicts. An edited receipt is caught.
+the passport and the policy.
+
+`verifyReceipt` recomputes the receipt hash and then checks that:
+
+- the four verdicts are the four verdicts, in order;
+- each verdict status follows from that verdict's own findings, so a receipt cannot claim `PASS`
+  over a `FAIL`;
+- the overall status agrees with the verdicts.
+
+An edited receipt is caught, and so is a rewritten one with a fresh hash.
 
 ## Use
 
@@ -43,6 +51,12 @@ const pin = pinPolicy(policy);
 const receipt = issueReceipt({ decision, passport, policy, pin });
 verifyReceipt(receipt); // { valid: true, reason: 'OK' }
 ```
+
+## Shapes
+
+`evaluateDecision` parses the decision, the passport and the policy with the exported schemas before
+it checks any limit. A wrong shape throws, and nothing is returned. A malformed number would
+otherwise compare false against every limit and come back as a `PASS`.
 
 ## Boundary
 
