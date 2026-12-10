@@ -5,13 +5,18 @@ import {
   sign as signBytes,
   verify as verifyBytes,
 } from 'node:crypto';
-import { canonicalize } from './canonical';
+import { canonicalize, hashOf } from './canonical';
 import { type ReceiptReason, verifyReceipt } from './receipt';
+import { type PassportBody, type PassportView, passportBodySchema } from './schema';
 
 /**
  * Ed25519 signatures over the canonical bytes of an object. A hash shows an
  * edit; a signature shows who made the claim. This module signs and checks a
  * passport or a receipt against a public key from a trusted list.
+ *
+ * A passport carries its own hash, and a forger can recompute that hash after
+ * an edit. The issuer signature is what closes that: it covers the body, so a
+ * rehashed body no longer matches the signature, and it names the issuer key.
  *
  * Signing needs a private key, so it is meant for the party that issues the
  * object. Checking needs public keys only.
@@ -51,6 +56,21 @@ export type SignatureResult = { valid: boolean; reason: SignatureReason };
 export type SignedReceiptResult = {
   valid: boolean;
   reason: SignatureReason | ReceiptReason;
+};
+
+/**
+ * A passport body, its hash and the issuer signature. The signature covers the
+ * body only, so the hash stays a separate claim that the check recomputes.
+ */
+export type SignedPassport = Signed<PassportBody> & { hash: string };
+
+/**
+ * A passport result. `HASH_MISMATCH` means the issuer signed a body, and the
+ * hash that travels with it is not the hash of that body.
+ */
+export type SignedPassportResult = {
+  valid: boolean;
+  reason: SignatureReason | 'HASH_MISMATCH';
 };
 
 /** A fresh Ed25519 pair. Base64 DER, so both halves fit in JSON. */
@@ -135,6 +155,59 @@ export function verifySignature(
   } catch {
     // A key that cannot be loaded is a failed check, not a crash.
     return { valid: false, reason: 'SIGNATURE_INVALID' };
+  }
+
+  return { valid: true, reason: 'OK' };
+}
+
+/**
+ * Sign a passport with the issuer key. The signature covers the body, not the
+ * hash. The hash travels beside it so the check can recompute it.
+ *
+ * This is the step that turns a passport hash from a fingerprint into proof of
+ * origin: a forger can rebuild a body and its hash, but not the signature.
+ */
+export function signPassport(
+  passport: PassportView,
+  options: { privateKey: string; keyId: string },
+): SignedPassport {
+  const { hash, ...body } = passport;
+  return { ...sign(body, options), hash };
+}
+
+/**
+ * Check a signed passport: the issuer signature, the shape, then the hash.
+ *
+ * The signature goes first, so a stranger's edits are never read as data. The
+ * hash is recomputed over the exact payload that was signed, so a body with a
+ * fresh hash and an old signature fails at the signature, and a body with a
+ * correct signature and a copied hash fails at the hash.
+ */
+export function verifySignedPassport(
+  signed: unknown,
+  keys: readonly PublicKeyEntry[],
+  now: Date = new Date(),
+): SignedPassportResult {
+  const signature = verifySignature(signed, keys, { role: 'issuer', now });
+  if (!signature.valid) {
+    return { valid: false, reason: signature.reason };
+  }
+
+  const envelope = signed as SignedPassport;
+  if (typeof envelope.hash !== 'string' || !/^[0-9a-f]{64}$/.test(envelope.hash)) {
+    return { valid: false, reason: 'INVALID_SHAPE' };
+  }
+
+  const body = envelope.payload;
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return { valid: false, reason: 'INVALID_SHAPE' };
+  }
+  if (!passportBodySchema.safeParse(body).success) {
+    return { valid: false, reason: 'INVALID_SHAPE' };
+  }
+
+  if (hashOf(body) !== envelope.hash) {
+    return { valid: false, reason: 'HASH_MISMATCH' };
   }
 
   return { valid: true, reason: 'OK' };

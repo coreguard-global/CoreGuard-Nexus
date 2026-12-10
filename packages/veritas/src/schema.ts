@@ -61,6 +61,9 @@ export const passportViewSchema = z.object({
   }),
 });
 
+/** The passport view without its hash, which is the part an issuer signs. */
+export const passportBodySchema = passportViewSchema.omit({ hash: true });
+
 export const holdingSchema = z.object({
   symbol: z.string().min(1),
   assetClass: assetClassSchema,
@@ -91,5 +94,6 @@ export type Action = z.infer<typeof actionSchema>;
 export type Scope = z.infer<typeof scopeSchema>;
 export type Policy = z.infer<typeof policySchema>;
 export type PassportView = z.infer<typeof passportViewSchema>;
+export type PassportBody = z.infer<typeof passportBodySchema>;
 export type Holding = z.infer<typeof holdingSchema>;
 export type Decision = z.infer<typeof decisionSchema>;
