@@ -85,8 +85,10 @@ of the exact body that was signed. So a forger who rehashes an edited body gets 
 and a valid signature with a copied hash gets `HASH_MISMATCH`. The `hash` field is not signed; it is
 recomputed and compared.
 
-The private key never enters this package. A verifier holds public keys only. Read
-`docs/SIGNING.md` for what a signature does and does not prove.
+The private key never enters this package. A verifier holds public keys only, in a list shaped like
+`keys/public.json`. `npm run key:issuer -- --id issuer-2026-12 --private ~/issuer.pem` makes a pair
+and writes only the public half into that list. Read `docs/SIGNING.md` for what a signature does and
+does not prove.
 
 ## Shapes
 
