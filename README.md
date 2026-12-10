@@ -19,8 +19,8 @@ Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
 | `@nexus/portfolio` — EGX portfolio engine               | done        |
 | Worked example in `examples/verification`               | done        |
 | `@nexus/explain` — plain-Arabic reasons for the weights | done        |
-| `@nexus/scenarios` — what-if and stress tests           | next        |
-| The three screens (investor, control center, console)   | not started |
+| `@nexus/scenarios` — what-if and stress tests           | done        |
+| The three screens (investor, control center, console)   | next        |
 | Documents and pitch material                            | not started |
 
 ## Run
@@ -67,6 +67,11 @@ verification rules.
 limits and the measured market fall, and writes five sections: equity and cash, the weights, the
 limits, the loss against the tolerance, and the trade. Every number in the text comes from the
 input and is also returned as data. It chooses nothing and judges nothing.
+
+`@nexus/scenarios` — what-if stress tests on a portfolio. A test either drops the EGX 30 harder or
+lowers the investor's limit, and the package reports the portfolio loss, the headroom against the
+limit, and the equity share that would sit on the limit. It runs arithmetic on the current weights.
+It chooses nothing and judges nothing.
 
 ## Data
 
