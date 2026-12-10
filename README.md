@@ -6,7 +6,7 @@ An independent layer between an automated investment decision and its execution.
 replace a robo-advisor. It makes each decision understandable, testable and independently
 verifiable.
 
-Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
+Built for the FRA Sandbox robo-advisory challenge (AUC).
 
 ## Status
 
@@ -20,7 +20,7 @@ Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
 | Worked example in `examples/verification`               | done        |
 | `@nexus/explain` — plain-Arabic reasons for the weights | done        |
 | `@nexus/scenarios` — what-if and stress tests           | done        |
-| The three screens (investor, control center, console)   | next        |
+| The three screens (investor, control center, review)    | done        |
 | Documents and pitch material                            | not started |
 
 ## Run
@@ -72,6 +72,17 @@ input and is also returned as data. It chooses nothing and judges nothing.
 lowers the investor's limit, and the package reports the portfolio loss, the headroom against the
 limit, and the equity share that would sit on the limit. It runs arithmetic on the current weights.
 It chooses nothing and judges nothing.
+
+## Screens
+
+`npm run dev` opens three screens at `http://localhost:3000`, in Arabic and right to left. Each one
+reads the engines at render time, with a fixed demo clock so the numbers and hashes are stable.
+
+| Route      | Screen         | What it shows                                                               |
+| ---------- | -------------- | --------------------------------------------------------------------------- |
+| `/`        | Investor       | The passport, the plan, the Arabic reasons, and what a deeper fall would do |
+| `/control` | Control center | The four verdicts, the engines and their versions, the policy, the receipt  |
+| `/audit`   | Review unit    | The receipt as JSON, every check it passes, the key list, and one edit      |
 
 ## Data
 

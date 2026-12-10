@@ -15,11 +15,11 @@ const explanation = explainDecision({
   decision,
   intent: {
     horizonYears: 3,
-    maxDrawdownTolerance: 0.15,
+    maxDrawdownTolerance: 0.06,
     constraints: passport.constraints,
   },
-  equityDrawdown: { atFullEquity: 0.1348, source: 'data/egx30-synthetic-daily.csv' },
-  portfolioValueEgp: 250_000,
+  equityDrawdown: { atFullEquity: 0.2, source: 'data/egx30-synthetic-daily.csv' },
+  portfolioValueEgp: 100_000,
 });
 
 explanation.headline; // one sentence for a screen
@@ -40,10 +40,10 @@ The explanation has five sections, always in this order:
 | `drawdown` | How much can this portfolio lose, against the limit?    |
 | `trade`    | Does anything trade today, and how much?                |
 
-Example, for a 60% tolerance below a 20% market fall:
+Example, for a 6% tolerance below a 20% market fall:
 
 ```
-وزّعنا محفظتك 20٪ في أسهم EGX 30 و80٪ نقدًا، لأن حد خسارتك 6٪ وأسوأ هبوط في السوق 20٪.
+وزّعنا محفظتك 30٪ في أسهم EGX 30 و70٪ نقدًا، لأن حد خسارتك 6٪ وأسوأ هبوط في السوق 20٪.
 ```
 
 The prose is Modern Standard Arabic with Arabic counts (`سهمين`, `3 سنوات`) and Arabic sector names
