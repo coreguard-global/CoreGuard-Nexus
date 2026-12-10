@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { passportSchema, verifyPassport } from '@nexus/intent';
 import {
   decisionSchema,
+  evaluateDecision,
   issueReceipt,
   pinPolicy,
   policySchema,
@@ -57,5 +58,25 @@ describe('the worked example', () => {
     expect(receipt.overall).toBe('PASS');
     expect(receipt.hash).toMatch(/^[0-9a-f]{64}$/);
     expect(verifyReceipt(receipt)).toEqual({ valid: true, reason: 'OK' });
+  });
+
+  it('rejects the same decision with one weight raised to 0.5', () => {
+    const tampered = {
+      ...decision,
+      holdings: decision.holdings.map((holding) =>
+        holding.symbol === 'COMI' ? { ...holding, weight: 0.5 } : holding,
+      ),
+    };
+
+    const evaluation = evaluateDecision({ decision: tampered, passport, policy, now: NOW });
+    const intent = evaluation.verdicts.find((verdict) => verdict.id === 'INTENT');
+
+    expect(intent?.status).toBe('FAIL');
+    expect(intent?.findings.map((finding) => finding.code).sort()).toEqual([
+      'SECTOR_LIMIT',
+      'SINGLE_ASSET_LIMIT',
+      'WEIGHTS_NOT_NORMALISED',
+    ]);
+    expect(evaluation.overall).toBe('FAIL');
   });
 });

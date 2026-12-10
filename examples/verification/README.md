@@ -6,8 +6,9 @@ One command shows how a decision gets checked:
 npm run example:verdict
 ```
 
-It prints the four verdicts — `INTENT`, `AUTHORIZATION`, `SUITABILITY`, `EVIDENCE` — and the
-receipt hash. On the files in this folder the output is:
+It does two rounds. First it checks the files as they are and prints the four verdicts —
+`INTENT`, `AUTHORIZATION`, `SUITABILITY`, `EVIDENCE` — and the receipt hash. Then it raises one
+weight in the decision and checks again, so you see the check reject an input.
 
 ```
 passport               intent-passport/2  9f6a1b9094602948...
@@ -20,12 +21,45 @@ INTENT                 PASS
 AUTHORIZATION          PASS
 SUITABILITY            PASS
 EVIDENCE               PASS
-
 overall                PASS
 receipt                32dac508f95cb4be...  OK
 ```
 
 The hashes change only if a file changes.
+
+## The check rejects a bad input
+
+The second round changes one thing: COMI goes from 10% to 50% of the portfolio.
+
+```
+INTENT                 FAIL  WEIGHTS_NOT_NORMALISED, SINGLE_ASSET_LIMIT, SECTOR_LIMIT
+AUTHORIZATION          PASS
+SUITABILITY            PASS
+EVIDENCE               PASS
+overall                FAIL
+  WEIGHTS_NOT_NORMALISED: weights add up to 1.400000, not 1
+  SINGLE_ASSET_LIMIT: COMI is 0.5, above the limit 0.25
+  SECTOR_LIMIT: sector banks is 0.6, above the limit 0.4
+receipt                b06921ea60e0443d...  OK  overall FAIL
+
+receipt with PASS      old hash kept  HASH_MISMATCH
+receipt with PASS      hash recomputed  OVERALL_MISMATCH
+receipt vs decision    decision hash changed
+```
+
+Three things fail, so the investor's cap, the sector cap and the weight total are each checked.
+
+The receipt is written for the bad input and it says `FAIL`. When someone writes `PASS` into that
+receipt, the receipt check fails two ways:
+
+- the edit changes the body, so the hash no longer matches: `HASH_MISMATCH`;
+- if the hash is computed again, the overall result no longer agrees with the four verdicts:
+  `OVERALL_MISMATCH`.
+
+The receipt also names the decision by hash, so the changed decision does not match the receipt
+that was issued for the original one.
+
+The hash is not a signature. It shows an edit; it does not stop one. A signing key is not built yet.
 
 ## The files
 
@@ -50,4 +84,5 @@ makes them again:
 The price series is synthetic. Read `docs/DATA.md`. Nothing here trades, and nothing is sent to a
 broker.
 
-`verification.test.ts` runs the same three files in CI, so the example cannot rot.
+`verification.test.ts` runs the same three files in CI, and checks that the edited decision fails
+with the same three findings, so the example cannot rot.
