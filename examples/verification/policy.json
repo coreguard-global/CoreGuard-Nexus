@@ -1,0 +1,12 @@
+{
+  "version": "veritas-policy/1",
+  "policyId": "nexus-baseline",
+  "effectiveFrom": "2026-12-01T00:00:00.000Z",
+  "rules": {
+    "maxSingleAssetWeight": 0.3,
+    "maxSectorWeight": 0.45,
+    "maxDrawdownTolerance": 0.2,
+    "maxOrderValueEgp": 400000,
+    "requiredEvidence": ["marketData", "modelVersion"]
+  }
+}

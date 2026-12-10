@@ -17,6 +17,7 @@ Built for the FRA Sandbox robo-advisory challenge (AUC). Egypt first.
 | `@nexus/intent` — Investor Intent Passport            | done        |
 | `@nexus/veritas` — independent decision verification  | done        |
 | `@nexus/portfolio` — EGX portfolio engine             | done        |
+| Worked example in `examples/verification`             | done        |
 | `@nexus/explain` and `@nexus/scenarios`               | next        |
 | The three screens (investor, control center, console) | not started |
 | Documents and pitch material                          | not started |
@@ -30,6 +31,7 @@ npm run check      # lint and format
 npm run typecheck
 npm test
 npm run build
+npm run example:verdict   # the worked example: four verdicts and a receipt hash
 ```
 
 Node 24 or newer. CI installs with `npm ci` from the committed `package-lock.json`.

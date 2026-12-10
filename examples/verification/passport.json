@@ -1,0 +1,57 @@
+{
+  "version": "intent-passport/2",
+  "issuedAt": "2026-12-10T09:00:00.000Z",
+  "expiresAt": "2027-12-10T09:00:00.000Z",
+  "intent": {
+    "subjectId": "investor-001",
+    "currency": "EGP",
+    "horizonYears": 3,
+    "goals": [
+      {
+        "id": "goal-education",
+        "label": "Education fund",
+        "targetAmountEgp": 250000,
+        "targetDate": "2029-09-01",
+        "priority": "essential"
+      },
+      {
+        "id": "goal-home",
+        "label": "Home deposit",
+        "targetAmountEgp": 600000,
+        "targetDate": "2031-06-01",
+        "priority": "important"
+      }
+    ],
+    "riskTolerance": 2,
+    "maxDrawdownTolerance": 0.15,
+    "capacityBasis": {
+      "incomeStability": "stable",
+      "emergencyFundMonths": 6
+    },
+    "liquidity": {
+      "reserveAmountEgp": 50000,
+      "reserveMonths": 6
+    },
+    "experience": "basic"
+  },
+  "constraints": {
+    "maxSingleAssetWeight": 0.25,
+    "maxSectorWeight": 0.4,
+    "allowedAssetClasses": [
+      "equity",
+      "cash"
+    ],
+    "excludedSymbols": [
+      "TABL"
+    ],
+    "rebalanceBandPct": 0.05
+  },
+  "authorization": {
+    "scope": "rebalance_within_limits",
+    "grantedAt": "2026-12-10T09:00:00.000Z",
+    "expiresAt": "2027-12-10T09:00:00.000Z",
+    "allowAutomation": true,
+    "maxOrderValueEgp": 500000
+  },
+  "hash": "9f6a1b9094602948a18d5068c768d3fcc46d51bbe95da181d6dd78524bca7855"
+}

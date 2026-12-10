@@ -13,6 +13,8 @@
   },
   "scripts": {
     "data:egx": "node scripts/generate-egx30.ts",
+    "example:verdict": "tsx examples/verification/run.ts",
+    "example:verdict:build": "tsx examples/verification/build.ts",
     "predev": "npm run data:egx",
     "dev": "npm run dev --workspace @nexus/web",
     "prebuild": "npm run data:egx",
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "tsx": "^4.23.15",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }

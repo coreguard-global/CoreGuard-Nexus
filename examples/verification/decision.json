@@ -1,0 +1,77 @@
+{
+  "decisionId": "decision-001",
+  "decidedAt": "2026-12-10T09:00:00.000Z",
+  "action": "rebalance",
+  "automated": true,
+  "orderValueEgp": 250000,
+  "holdings": [
+    {
+      "symbol": "COMI",
+      "assetClass": "equity",
+      "sector": "banks",
+      "weight": 0.1
+    },
+    {
+      "symbol": "ADIB",
+      "assetClass": "equity",
+      "sector": "banks",
+      "weight": 0.1
+    },
+    {
+      "symbol": "ETEL",
+      "assetClass": "equity",
+      "sector": "telecom",
+      "weight": 0.1
+    },
+    {
+      "symbol": "HRHO",
+      "assetClass": "equity",
+      "sector": "financial services",
+      "weight": 0.1
+    },
+    {
+      "symbol": "TMGH",
+      "assetClass": "equity",
+      "sector": "real estate",
+      "weight": 0.1
+    },
+    {
+      "symbol": "SWDY",
+      "assetClass": "equity",
+      "sector": "industrials",
+      "weight": 0.1
+    },
+    {
+      "symbol": "ABUK",
+      "assetClass": "equity",
+      "sector": "chemicals",
+      "weight": 0.1
+    },
+    {
+      "symbol": "SKPC",
+      "assetClass": "equity",
+      "sector": "chemicals",
+      "weight": 0.1
+    },
+    {
+      "symbol": "EFIH",
+      "assetClass": "equity",
+      "sector": "technology",
+      "weight": 0.1
+    },
+    {
+      "symbol": "ORAS",
+      "assetClass": "equity",
+      "sector": "construction",
+      "weight": 0.1
+    }
+  ],
+  "estimatedMaxDrawdown": 0.1348,
+  "rationale": "Hold 100% in EGX equities and 0% in cash. The investor can take a 15% loss, and the EGX 30 fell 13.5% at its worst. Turnover is 100% of the portfolio.",
+  "evidence": {
+    "marketData": "data/egx30-synthetic-daily.csv",
+    "modelVersion": "portfolio-engine/0.1.0",
+    "universe": "egx-universe/1",
+    "portfolioValueEgp": "250000"
+  }
+}
