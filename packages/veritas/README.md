@@ -52,6 +52,27 @@ const receipt = issueReceipt({ decision, passport, policy, pin });
 verifyReceipt(receipt); // { valid: true, reason: 'OK' }
 ```
 
+## Signatures
+
+A hash shows an edit. It does not show who wrote the object. `src/signature.ts` adds Ed25519
+signatures over the same canonical bytes that are hashed:
+
+```ts
+import { createKeyPair, sign, verifySignature, verifySignedReceipt } from '@nexus/veritas';
+
+const pair = createKeyPair();
+const signed = sign(passport, { privateKey: pair.privateKey, keyId: 'issuer-2026-12' });
+verifySignature(signed, keys, { role: 'issuer' }); // OK, KEY_UNKNOWN, KEY_EXPIRED, ...
+verifySignedReceipt(signedReceipt, keys); // signature first, then the receipt
+```
+
+A passport is checked with role `issuer`, and a receipt with role `verifier`. The check runs in
+order: shape, key id, key role, key window, signature. Each failure has its own reason:
+`INVALID_SHAPE`, `KEY_UNKNOWN`, `KEY_WRONG_ROLE`, `KEY_EXPIRED`, `SIGNATURE_INVALID`.
+
+The private key never enters this package. A verifier holds public keys only. Read
+`docs/SIGNING.md` for what a signature does and does not prove.
+
 ## Shapes
 
 `evaluateDecision` parses the decision, the passport and the policy with the exported schemas before
@@ -61,6 +82,5 @@ otherwise compare false against every limit and come back as a `PASS`.
 ## Boundary
 
 The package imports `zod` and `node:crypto` only. It reads a passport through a plain shape
-(`PassportView`), not through `@nexus/intent`, so it can check a passport it did not issue.
-`src/boundary.test.ts` fails the build if another `@nexus` package appears, or if portfolio words
-appear in the source.
+(`PassportView`), not through `@nexus/identity` — the passport is not imported. `src/boundary.test.ts`
+fails the build if another `@nexus` package appears, or if portfolio words appear in the source.

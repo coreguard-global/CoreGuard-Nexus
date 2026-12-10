@@ -37,6 +37,18 @@ export {
   scopeSchema,
 } from './schema';
 export {
+  createKeyPair,
+  type KeyRole,
+  type PublicKeyEntry,
+  type SignatureReason,
+  type SignatureResult,
+  type Signed,
+  type SignedReceiptResult,
+  sign,
+  verifySignature,
+  verifySignedReceipt,
+} from './signature';
+export {
   type EvaluateInput,
   type Evaluation,
   evaluateDecision,
