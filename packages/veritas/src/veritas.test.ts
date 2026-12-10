@@ -129,11 +129,23 @@ describe('evaluateDecision', () => {
     const decision = sampleDecision();
     decision.holdings = [
       { symbol: 'COMI', assetClass: 'equity', sector: 'banks', weight: 0.2 },
-      { symbol: 'ADIB', assetClass: 'equity', sector: 'banks', weight: 0.2 },
-      { symbol: 'CASH', assetClass: 'cash', sector: 'cash', weight: 0.6 },
+      { symbol: 'ADIB', assetClass: 'equity', sector: 'banks', weight: 0.25 },
+      { symbol: 'CASH', assetClass: 'cash', sector: 'cash', weight: 0.55 },
     ];
     const evaluation = evaluate({ decision });
     expect(codesOf(evaluation, 'INTENT')).toContain('SECTOR_LIMIT');
+  });
+
+  it('does not apply the single-asset or sector cap to cash', () => {
+    const decision = sampleDecision();
+    decision.holdings = [
+      { symbol: 'COMI', assetClass: 'equity', sector: 'banks', weight: 0.2 },
+      { symbol: 'CASH', assetClass: 'cash', sector: 'cash', weight: 0.8 },
+    ];
+    const evaluation = evaluate({ decision });
+    expect(codesOf(evaluation, 'INTENT')).not.toContain('SINGLE_ASSET_LIMIT');
+    expect(codesOf(evaluation, 'INTENT')).not.toContain('SECTOR_LIMIT');
+    expect(statusOf(evaluation, 'INTENT')).toBe('PASS');
   });
 
   it('fails INTENT when a symbol is excluded', () => {
