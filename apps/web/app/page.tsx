@@ -1,149 +1,198 @@
-const challenges = [
-  {
-    id: '01',
-    title: 'الوصول لمستثمرين أكثر',
-    body: 'توزيع عبر تطبيقات الشركاء، وتجربة محاكاة قبل أول جنيه.',
-  },
-  {
-    id: '02',
-    title: 'الثقة والوعي المالي',
-    body: 'ملف نية المستثمر، تفسير كل قرار، وإمكانية إيقاف الأتمتة.',
-  },
-  {
-    id: '03',
-    title: 'تجربة ذكية',
-    body: 'واجهة عربية أولًا، مناسبة للموبايل، وتسجيل من خطوات قليلة.',
-  },
-  {
-    id: '04',
-    title: 'الذكاء الاصطناعي والبيانات',
-    body: 'بناء محافظ على بيانات EGX، إعادة موازنة، واختبارات تحيز.',
-  },
-];
+import Link from 'next/link';
+import { buildDemo } from '../lib/demo';
+import { Card, Code, egp, Hash, pct, Row, Status } from './components';
 
-const verdicts = [
-  { code: 'ALLOW', tone: 'text-allow', note: 'القرار مطابق للتفويض والقيود.' },
-  { code: 'DENY', tone: 'text-deny', note: 'القرار يخالف حدًا وافق عليه المستثمر.' },
-  { code: 'REQUIRE_REVIEW', tone: 'text-review', note: 'القرار يحتاج مراجعة بشرية قبل التمرير.' },
-  { code: 'UNKNOWN', tone: 'text-unknown', note: 'لا يمكن التحقق. لا يتحول إلى نجاح.' },
-];
+/**
+ * Screen 1, the investor. What the investor agreed to, the plan the engine
+ * proposed, why it looks like this in plain Arabic, and what a deeper fall or a
+ * tighter limit would do to it.
+ */
 
-const steps = [
-  { label: 'المستودع ومساحة العمل', state: 'done' },
-  { label: 'محرك نية المستثمر', state: 'next' },
-  { label: 'محرك التحقق المستقل', state: 'todo' },
-  { label: 'محرك المحافظ وبيانات EGX', state: 'todo' },
-  { label: 'التفسير والسيناريوهات', state: 'todo' },
-  { label: 'الواجهات الثلاث', state: 'todo' },
-  { label: 'الوثائق والعرض', state: 'todo' },
-];
-
-const stateLabel: Record<string, string> = {
-  done: 'مكتمل',
-  next: 'التالي',
-  todo: 'لم يبدأ',
+const KIND_LABEL: Record<string, string> = {
+  deeper_fall: 'هبوط أعمق',
+  tighter_limit: 'حد أقل',
 };
 
-const stateTone: Record<string, string> = {
-  done: 'text-allow border-allow/40',
-  next: 'text-accent border-accent/40',
-  todo: 'text-muted border-line',
-};
+export default function InvestorScreen() {
+  const demo = buildDemo();
+  const { passport, market, decision, scenarios, explanation } = demo;
+  const equity = demo.scenarios.equityWeight;
+  const cash = demo.scenarios.cashWeight;
 
-export default function Home() {
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-16 px-6 py-16">
-      <header className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-muted" dir="ltr">
-          <span className="inline-block h-2 w-2 rounded-full bg-accent" />
-          <span>CoreGuard Global</span>
-          <span className="text-line">/</span>
-          <span>FRA Sandbox · Robo-Advisory</span>
-        </div>
-        <h1 className="text-4xl font-bold leading-tight sm:text-6xl">
-          CoreGuard <span className="text-accent">NEXUS</span>
-        </h1>
-        <p className="max-w-2xl text-lg leading-relaxed text-muted">
-          طبقة تحقق مستقلة بين قرار المستشار المالي الآلي والتنفيذ. لا نستبدل المستشار. نجعل كل قرار
-          قابلًا للفهم، والاختبار، والتحقق.
+    <main className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-10">
+      <header className="flex flex-col gap-3">
+        <p className="font-mono text-xs text-accent" dir="ltr">
+          01 · INVESTOR
         </p>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted" dir="ltr">
-          Every portfolio decision should be understandable, stress-tested, suitable for the
-          investor, and independently verifiable.
+        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">شاشة المستثمر</h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted">
+          ما وافقت عليه، وما اقترحه المحرك، والسبب بلغة واضحة. كل رقم هنا مقروء من نتائج المحركات في
+          هذا المستودع.
         </p>
       </header>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-sm font-semibold tracking-wide text-muted">نتائج التحقق</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {verdicts.map((verdict) => (
-            <div key={verdict.code} className="rounded-xl border border-line bg-ink-soft p-4">
-              <p className={`font-mono text-sm font-bold ${verdict.tone}`} dir="ltr">
-                {verdict.code}
-              </p>
-              <p className="mt-2 text-sm text-muted">{verdict.note}</p>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card
+          title="ما وافقت عليه"
+          note={`النسخة ${passport.version} · صادرة في ${passport.issuedAt.slice(0, 10)}`}
+        >
+          <Row label="رقم المستثمر">
+            <span dir="ltr" className="font-mono text-xs">
+              {passport.intent.subjectId}
+            </span>
+          </Row>
+          <Row label="الهدف">{passport.intent.goals[0]?.label}</Row>
+          <Row label="مبلغ الهدف">{egp(passport.intent.goals[0]?.targetAmountEgp ?? 0)}</Row>
+          <Row label="الأفق">{passport.intent.horizonYears} سنوات</Row>
+          <Row label="أقصى خسارة تقبلها">{pct(passport.intent.maxDrawdownTolerance)}</Row>
+          <Row label="الصلاحية">{passport.authorization.scope}</Row>
+          <Row label="الأتمتة">{passport.authorization.allowAutomation ? 'مسموحة' : 'موقوفة'}</Row>
+          <Row label="بصمة الملف">
+            <Hash value={passport.hash} />
+          </Row>
+        </Card>
+
+        <Card title="السوق الذي قاس عليه المحرك" note={market.source}>
+          <Row label="عدد الجلسات">{market.sessions}</Row>
+          <Row label="الفترة">
+            <span dir="ltr" className="font-mono text-xs">
+              {market.firstDate} → {market.lastDate}
+            </span>
+          </Row>
+          <Row label="القمة">{market.peakDate}</Row>
+          <Row label="القاع">{market.troughDate}</Row>
+          <Row label="أسوأ هبوط مقاس">{pct(market.atFullEquity)}</Row>
+        </Card>
+      </div>
+
+      <Card
+        title="الخطة المقترحة"
+        note={`قرار ${decision.decisionId} · ${decision.action} · ${decision.automated ? 'آلي' : 'بيد المستثمر'}`}
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-xs text-muted">
+              <tr className="border-b border-line">
+                <th className="px-2 py-2 text-right font-normal">السهم</th>
+                <th className="px-2 py-2 text-right font-normal">القطاع</th>
+                <th className="px-2 py-2 text-left font-normal">الوزن</th>
+              </tr>
+            </thead>
+            <tbody>
+              {decision.holdings.map((holding) => (
+                <tr key={holding.symbol} className="border-b border-line/60">
+                  <td className="whitespace-nowrap px-2 py-2 font-mono text-xs" dir="ltr">
+                    {holding.symbol}
+                  </td>
+                  <td className="px-2 py-2 text-muted">{holding.sector}</td>
+                  <td className="whitespace-nowrap px-2 py-2 text-left font-mono text-xs" dir="ltr">
+                    {pct(holding.weight)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-4">
+          <Row label="الأسهم">{pct(equity)}</Row>
+          <Row label="النقد">{pct(cash)}</Row>
+          <Row label="قيمة المحفظة">{egp(demo.portfolioValueEgp)}</Row>
+          <Row label="قيمة التداول اليوم">{egp(decision.orderValueEgp)}</Row>
+          <Row label="الخسارة المتوقعة في أسوأ حالة">{pct(decision.estimatedMaxDrawdown)}</Row>
+        </div>
+      </Card>
+
+      <Card title="لماذا هذه الأوزان" note="من محرك التفسير، بنفس الأرقام أعلاه">
+        <p className="text-base leading-relaxed">{explanation.headline}</p>
+        <div className="mt-4 flex flex-col gap-4">
+          {explanation.sections.map((section) => (
+            <div key={section.id}>
+              <h3 className="text-xs font-semibold text-accent">{section.title}</h3>
+              <ul className="mt-1 flex list-disc flex-col gap-1 pr-5 text-sm leading-relaxed text-muted">
+                {section.sentences.map((sentence) => (
+                  <li key={sentence}>{sentence}</li>
+                ))}
+              </ul>
             </div>
           ))}
         </div>
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <h2 className="text-sm font-semibold tracking-wide text-muted">التحديات الأربعة</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {challenges.map((challenge) => (
-            <article key={challenge.id} className="rounded-xl border border-line bg-ink-soft p-5">
-              <p className="font-mono text-xs text-accent" dir="ltr">
-                {challenge.id}
-              </p>
-              <h3 className="mt-2 text-base font-semibold">{challenge.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{challenge.body}</p>
-            </article>
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {explanation.reasons.map((reason) => (
+            <Code key={reason.code}>{reason.code}</Code>
           ))}
         </div>
-      </section>
+      </Card>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-sm font-semibold tracking-wide text-muted">حالة البناء</h2>
-        <ol className="flex flex-col divide-y divide-line rounded-xl border border-line bg-ink-soft">
-          {steps.map((step, index) => (
-            <li key={step.label} className="flex items-center justify-between gap-4 px-5 py-3">
-              <span className="flex items-center gap-3 text-sm">
-                <span className="font-mono text-xs text-muted" dir="ltr">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                {step.label}
-              </span>
-              <span
-                className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs ${stateTone[step.state]}`}
-              >
-                {stateLabel[step.state]}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="rounded-xl border border-accent/30 bg-accent/5 p-5">
-        <h2 className="text-sm font-semibold text-accent">حدود صريحة</h2>
-        <ul className="mt-3 flex list-disc flex-col gap-2 pr-5 text-sm leading-relaxed text-muted">
-          <li>لا تداول حقيقي، ولا تكامل مع وسيط مرخص، ولا اتصال مباشر ببورصة EGX.</li>
-          <li>لا ادعاء اعتماد من الهيئة العامة للرقابة المالية.</li>
-          <li>لا ادعاء أننا الأول في مصر قبل مسح منافسين شامل.</li>
-          <li>كل رقم في هذا المستودع قابل لإعادة الحساب من الكود.</li>
-        </ul>
-      </section>
-
-      <footer className="flex flex-col gap-2 border-t border-line pt-6 text-xs text-muted">
-        <p dir="ltr">CoreGuard NEXUS · TypeScript · MIT</p>
-        <p dir="ltr">
-          <a
-            className="text-accent hover:underline"
-            href="https://github.com/coreguard-global/CoreGuard-Nexus"
-          >
-            github.com/coreguard-global/CoreGuard-Nexus
-          </a>
+      <Card
+        title="ماذا لو"
+        note={`${scenarios.failing} من ${scenarios.results.length} اختبارات تخرج عن حدك عند الأوزان الحالية`}
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-xs text-muted">
+              <tr className="border-b border-line">
+                <th className="px-2 py-2 text-right font-normal">الاختبار</th>
+                <th className="px-2 py-2 text-left font-normal">الخسارة</th>
+                <th className="px-2 py-2 text-left font-normal">الهامش</th>
+                <th className="px-2 py-2 text-left font-normal">الحكم</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scenarios.results.map((result) => (
+                <tr key={result.id} className="border-b border-line/60">
+                  <td className="px-2 py-2">
+                    <span>{KIND_LABEL[result.kind] ?? result.kind}</span>
+                    <span className="mt-0.5 block font-mono text-[11px] text-muted" dir="ltr">
+                      {pct(result.drawdownAtFullEquity)} fall · {pct(result.maxDrawdownTolerance)}{' '}
+                      limit
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-2 py-2 text-left">
+                    <span className="font-mono text-xs" dir="ltr">
+                      {pct(result.portfolioLossPct)}
+                    </span>
+                    <span className="mt-0.5 block font-mono text-[11px] text-muted" dir="ltr">
+                      {egp(result.portfolioLossEgp)}
+                    </span>
+                  </td>
+                  <td
+                    className={`whitespace-nowrap px-2 py-2 text-left font-mono text-xs ${result.withinLimit ? 'text-allow' : 'text-deny'}`}
+                    dir="ltr"
+                  >
+                    {pct(result.headroomPct)}
+                  </td>
+                  <td className="whitespace-nowrap px-2 py-2 text-left">
+                    <Status status={result.withinLimit ? 'PASS' : 'FAIL'} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-4 text-xs leading-relaxed text-muted">
+          هبوط 25٪ يعني خسارة{' '}
+          {pct(scenarios.results.find((r) => r.id === 'fall-25')?.portfolioLossPct ?? 0)} من محفظتك،
+          أي فوق حدك. لو أردت البقاء داخل الحد عند هذا الهبوط، فأقصى وزن للأسهم هو{' '}
+          {pct(scenarios.results.find((r) => r.id === 'fall-25')?.equityShareForLimit ?? 0)} قبل
+          سقوف السهم والقطاع.
         </p>
-      </footer>
+      </Card>
+
+      <nav className="flex flex-wrap gap-3 text-sm">
+        <Link
+          href="/control"
+          className="rounded-lg border border-accent/40 bg-accent/5 px-4 py-2 text-accent hover:bg-accent/10"
+        >
+          شاهد كيف يتحقق النظام من هذا القرار ←
+        </Link>
+        <Link
+          href="/audit"
+          className="rounded-lg border border-line px-4 py-2 text-muted hover:text-paper"
+        >
+          افحص الإيصال بنفسك
+        </Link>
+      </nav>
     </main>
   );
 }
