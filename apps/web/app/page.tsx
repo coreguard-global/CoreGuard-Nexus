@@ -15,7 +15,7 @@ const KIND_LABEL: Record<string, string> = {
 
 export default function InvestorScreen() {
   const demo = buildDemo();
-  const { passport, market, decision, scenarios, explanation } = demo;
+  const { passport, market, decision, scenarios, explanation, backtest } = demo;
   const equity = demo.scenarios.equityWeight;
   const cash = demo.scenarios.cashWeight;
 
@@ -62,7 +62,8 @@ export default function InvestorScreen() {
           </Row>
           <Row label="القمة">{market.peakDate}</Row>
           <Row label="القاع">{market.troughDate}</Row>
-          <Row label="أسوأ هبوط مقاس">{pct(market.atFullEquity)}</Row>
+          <Row label="أسوأ هبوط مقاس (SYNTHETIC — سلسلة اصطناعية)">{pct(market.atFullEquity)}</Row>
+          <Row label="مصدر بيانات السوق">{demo.sourceLabel}</Row>
         </Card>
       </div>
 
@@ -177,6 +178,10 @@ export default function InvestorScreen() {
           {pct(scenarios.results.find((r) => r.id === 'fall-25')?.equityShareForLimit ?? 0)} قبل
           سقوف السهم والقطاع.
         </p>
+        <p className="mt-3 text-xs leading-relaxed text-muted">
+          تنبيه: نجاح الخطة على الافتراض المرجعي لا يعني أمانها تحت الضغط. تجاوز اختبارات الضغط لحدّك
+          يعني REVIEW: مراجعة بشرية وتوقف الأتمتة حتى تُخفَّض حصة الأسهم أو تقبل المخاطرة صراحةً.
+        </p>
       </Card>
 
       <nav className="flex flex-wrap gap-3 text-sm">
@@ -193,6 +198,54 @@ export default function InvestorScreen() {
           افحص الإيصال بنفسك
         </Link>
       </nav>
+
+      <Card
+        title="اختبار رجعي حقيقي على الأسهم (REAL)"
+        note="أسعار فعلية معدّلة للأسهم — لا المؤشر الاصطناعي"
+      >
+        <Row label="الفترة">{`${backtest.firstDate} ← ${backtest.lastDate}`}</Row>
+        <Row label="الجلسات المشتركة">
+          {backtest.sessions} جلسة · {backtest.symbols.length} أسهم
+        </Row>
+        <Row label="أقصى تراجع تاريخي للمحفظة المتساوية">{pct(backtest.maxDrawdown)}</Row>
+        <Row label="التقلب السنوي">{pct(backtest.annualisedVolatility)}</Row>
+        <Row label="متوسط ارتباط الأسهم">{backtest.averagePairwiseCorrelation.toFixed(2)}</Row>
+        <Row label="مقابل حدّك ({pct(passport.intent.maxDrawdownTolerance)})">
+          <Status
+            status={
+              Math.abs(backtest.maxDrawdown) <= passport.intent.maxDrawdownTolerance
+                ? 'PASS'
+                : 'FAIL'
+            }
+          />
+        </Row>
+        <Row label="حصة الأسهم المنسجمة مع حدّك على هذه الفترة">
+          {pct(passport.intent.maxDrawdownTolerance / Math.abs(backtest.maxDrawdown))}
+        </Row>
+        <Row label="المصدر">
+          <Code>{backtest.source}</Code>
+        </Row>
+        <p className="mt-3 text-xs leading-relaxed text-muted">
+          هذا هو الاختبار الذي لا تستطيع السلسلة الاصطناعية تقديمه: على الأسعار الفعلية كانت المحفظة
+          المتساوية ستتجاوز حدّك، فتُخفَّض نسبة الأسهم أو يُطلب مراجعة بشرية قبل أي قرار. سهم ORAS مستبعَد
+          لأن مصدر البيانات لا يحمل له بيانات تداول فعلية في الفترة.
+        </p>
+      </Card>
+
+      <Card
+        title="الرسوم والمراجعة البشرية وإيقاف الأتمتة"
+        note="سياسة الخدمة — النموذج المعروض لا ينفّذ عمليات"
+      >
+        <Row label="الأتمتة">
+          مسموحة فقط داخل حدود التفويض، وتتوقف فورًا عند أي مخالفة حد أو تجاوز اختبارات الضغط
+          (REVIEW)
+        </Row>
+        <Row label="المراجعة البشرية">عند نتيجة FAIL أو عند طلب المستثمر، قبل أي تنفيذ</Row>
+        <Row label="الرسوم">
+          لا رسوم في نموذج العرض لأنه لا ينفّذ؛ عند الإطلاق تُفصح الرسوم كاملة قبل القرار
+        </Row>
+        <Row label="الدعم البشري">شرح ومساعدة بشرية عند الطلب إلى جانب الشرح الآلي بالعربية</Row>
+      </Card>
     </main>
   );
 }

@@ -24,7 +24,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck --workspaces --if-present",
     "test": "vitest run --passWithNoTests",
     "check": "biome check .",
-    "format": "biome format --write ."
+    "format": "biome format --write .",
+    "backtest:egx10": "tsx scripts/backtest-egx10.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

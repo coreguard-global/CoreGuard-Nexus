@@ -10,18 +10,19 @@ Built for the FRA Sandbox robo-advisory challenge (AUC).
 
 ## Status
 
-| Step                                                    | State       |
-| ------------------------------------------------------- | ----------- |
-| Repository and TypeScript workspace                     | done        |
-| EGX data decision (`docs/DATA.md`)                      | done        |
-| `@nexus/intent` — Investor Intent Passport              | done        |
-| `@nexus/veritas` — independent decision verification    | done        |
-| `@nexus/portfolio` — EGX portfolio engine               | done        |
-| Worked example in `examples/verification`               | done        |
-| `@nexus/explain` — plain-Arabic reasons for the weights | done        |
-| `@nexus/scenarios` — what-if and stress tests           | done        |
-| The three screens (investor, control center, review)    | done        |
-| Documents and pitch material                            | not started |
+| Step                                                    | State                   |
+| ------------------------------------------------------- | ----------------------- |
+| Repository and TypeScript workspace                     | done                    |
+| EGX data decision (`docs/DATA.md`)                      | done                    |
+| `@nexus/intent` — Investor Intent Passport              | done                    |
+| `@nexus/veritas` — independent decision verification    | done                    |
+| `@nexus/portfolio` — EGX portfolio engine               | done                    |
+| Worked example in `examples/verification`               | done                    |
+| `@nexus/explain` — plain-Arabic reasons for the weights | done                    |
+| `@nexus/scenarios` — what-if and stress tests           | done                    |
+| The three screens (investor, control center, review)    | done                    |
+| Real per-stock backtest (`docs/BACKTEST.md`)            | done                    |
+| Documents and pitch material                            | prepared for submission |
 
 ## Run
 
@@ -87,7 +88,9 @@ reads the engines at render time, with a fixed demo clock so the numbers and has
 ## Data
 
 Real: 36 official EGX 30 closes in `data/egx30-anchors.csv`, quoted from the Egyptian Exchange on
-9 December 2026. Synthetic: a seeded 250-session series from `npm run data:egx`, pinned to the real
+9 December 2026; and adjusted closes for nine EGX 30 names in `data/egx10-real-daily.csv`
+(722 sessions, 2023-12-13 to 2026-12-10) behind `npm run backtest:egx10` — see `docs/BACKTEST.md`.
+Synthetic: a seeded 250-session series from `npm run data:egx`, pinned to the real
 close on both ends. Read `docs/DATA.md` before you use any number.
 
 ## Limits

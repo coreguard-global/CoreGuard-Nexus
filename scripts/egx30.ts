@@ -43,15 +43,21 @@ export type SeriesSummary = {
 export function parseAnchors(csv: string): AnchorRow[] {
   const lines = csv.trim().split('\n');
   const rows: AnchorRow[] = [];
-  for (const line of lines.slice(1)) {
-    const [date, close, source, retrieved] = line.split(',');
-    if (!date || !close) continue;
-    rows.push({
-      date,
-      close: Number(close),
-      source: source ?? '',
-      retrieved: retrieved ?? '',
-    });
+  for (let index = 1; index < lines.length; index += 1) {
+    const line = lines[index] as string;
+    if (line.trim() === '') continue;
+    const cells = line.split(',');
+    const [date, close, source, retrieved] = cells;
+    // A malformed row is a data error, not a row to skip silently: the
+    // anchors calibrate everything downstream, so a bad line stops the run.
+    if (cells.length !== 4 || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      throw new Error(`anchor line ${index + 1}: bad date or column count`);
+    }
+    const value = Number(close);
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new Error(`anchor line ${index + 1}: bad close ${close ?? ''}`);
+    }
+    rows.push({ date, close: value, source: source ?? '', retrieved: retrieved ?? '' });
   }
   return rows.sort((left, right) => left.date.localeCompare(right.date));
 }
@@ -64,6 +70,7 @@ export function dailyVolatility(bars: Bar[]): number {
     if (!previous || !current) continue;
     returns.push(Math.log(current.close / previous.close));
   }
+  if (returns.length < 2) return 0;
   const mean = returns.reduce((sum, value) => sum + value, 0) / returns.length;
   const variance =
     returns.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (returns.length - 1);

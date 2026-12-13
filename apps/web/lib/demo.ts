@@ -1,3 +1,6 @@
+import { createPrivateKey } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { explainDecision } from '@nexus/explain';
 import { createPassport } from '@nexus/intent';
 import { allocate } from '@nexus/portfolio';
@@ -10,9 +13,20 @@ import {
   type PassportView,
   type Policy,
   type PolicyPin,
+  type PublicKeyEntry,
   pinPolicy,
+  type Signed,
+  type SignedPassport,
+  type SignedPassportResult,
+  type SignedReceiptResult,
+  sign,
+  signPassport,
   verifyReceipt,
+  verifySignedPassport,
+  verifySignedReceipt,
 } from '@nexus/veritas';
+import { readBacktest } from './backtest';
+import { readKeyList } from './keys';
 import { readMarketFall } from './market';
 
 /**
@@ -24,18 +38,52 @@ import { readMarketFall } from './market';
 export const DEMO_NOW = new Date('2026-12-10T10:00:00.000Z');
 export const PORTFOLIO_VALUE_EGP = 90_000;
 
+/**
+ * Every number on the screens is labeled with its source: the anchors are
+ * real closes, the daily series is synthetic. See docs/DATA.md.
+ */
+export const sourceLabel =
+  '36 إغلاقًا حقيقيًا (egx30-anchors.csv) + 250 جلسة اصطناعية (egx30-synthetic-daily.csv)';
+
+/**
+ * One shared set of limits for the demo. The investor passport and the
+ * verifier policy read the same constants, so every screen, verdict and
+ * receipt shows the same numbers. (In production the policy is set by the
+ * verifying organisation and pinned by hash; here the demo pins the same
+ * baseline it issues the passport with, so the screens cannot disagree.)
+ */
+export const DEMO_LIMITS = {
+  maxSingleAssetWeight: 0.25,
+  maxSectorWeight: 0.4,
+  maxDrawdownTolerance: 0.12,
+  maxOrderValueEgp: 100_000,
+} as const;
+
 export const policy: Policy = {
   version: 'veritas-policy/1',
   policyId: 'nexus-baseline',
   effectiveFrom: '2026-12-01T00:00:00.000Z',
   rules: {
-    maxSingleAssetWeight: 0.3,
-    maxSectorWeight: 0.45,
-    maxDrawdownTolerance: 0.2,
-    maxOrderValueEgp: 150_000,
+    maxSingleAssetWeight: DEMO_LIMITS.maxSingleAssetWeight,
+    maxSectorWeight: DEMO_LIMITS.maxSectorWeight,
+    maxDrawdownTolerance: DEMO_LIMITS.maxDrawdownTolerance,
+    maxOrderValueEgp: DEMO_LIMITS.maxOrderValueEgp,
     requiredEvidence: ['marketData'],
   },
 };
+
+const PRIVATE_DIR = process.env.NEXUS_SIGNING_PRIVATE_DIR ?? '/tmp/opencode/nexus-keys';
+
+function loadPrivateKey(keyId: string): string | null {
+  try {
+    const pem = readFileSync(join(PRIVATE_DIR, `${keyId}.pem`), 'utf8');
+    return createPrivateKey({ key: Buffer.from(pem), format: 'pem' })
+      .export({ format: 'der', type: 'pkcs8' })
+      .toString('base64');
+  } catch {
+    return null;
+  }
+}
 
 export type Demo = {
   now: Date;
@@ -50,8 +98,27 @@ export type Demo = {
   evaluation: Evaluation;
   receipt: EvidenceReceipt;
   receiptCheck: ReturnType<typeof verifyReceipt>;
+  signedPassport?: SignedPassport;
+  signedReceipt?: Signed<EvidenceReceipt>;
+  passportSignatureCheck?: SignedPassportResult;
+  receiptSignatureCheck?: SignedReceiptResult;
   explanation: ReturnType<typeof explainDecision>;
   scenarios: ReturnType<typeof runScenarios>;
+  backtest: ReturnType<typeof readBacktest>;
+  /**
+   * Independent stress verdict. The four verdicts judge the decision under
+   * the reference assumptions; this judges what happens when the fall is
+   * deeper, the limit tighter, or the real per-stock history is consulted.
+   * Any breach means REVIEW: human review and automation paused until the
+   * equity share is lowered or the investor explicitly accepts the risk.
+   */
+  stress: {
+    status: 'PASS' | 'REVIEW';
+    failingScenarios: number;
+    totalScenarios: number;
+    realHistoryBreaches: boolean;
+    consistentEquityShare: number;
+  };
   tampered: Evaluation;
 };
 
@@ -74,14 +141,14 @@ export function buildDemo(): Demo {
           },
         ],
         riskTolerance: 2,
-        maxDrawdownTolerance: 0.12,
+        maxDrawdownTolerance: DEMO_LIMITS.maxDrawdownTolerance,
         capacityBasis: { incomeStability: 'stable', emergencyFundMonths: 6 },
         liquidity: { reserveAmountEgp: 50_000, reserveMonths: 6 },
         experience: 'basic',
       },
       constraints: {
-        maxSingleAssetWeight: 0.25,
-        maxSectorWeight: 0.4,
+        maxSingleAssetWeight: DEMO_LIMITS.maxSingleAssetWeight,
+        maxSectorWeight: DEMO_LIMITS.maxSectorWeight,
         allowedAssetClasses: ['equity', 'cash'],
         excludedSymbols: ['TABL'],
         rebalanceBandPct: 0.05,
@@ -91,7 +158,7 @@ export function buildDemo(): Demo {
         grantedAt: '2026-12-10T09:00:00.000Z',
         expiresAt: '2027-12-10T09:00:00.000Z',
         allowAutomation: true,
-        maxOrderValueEgp: 100_000,
+        maxOrderValueEgp: DEMO_LIMITS.maxOrderValueEgp,
       },
     },
     { issuedAt: new Date('2026-12-10T09:00:00.000Z'), ttlDays: 365 },
@@ -163,9 +230,40 @@ export function buildDemo(): Demo {
     now: DEMO_NOW,
   });
 
+  const backtest = readBacktest();
+  const tolerance = passport.intent.maxDrawdownTolerance;
+  const realHistoryBreaches = Math.abs(backtest.maxDrawdown) > tolerance;
+  const stress = {
+    status: scenarios.failing > 0 || realHistoryBreaches ? ('REVIEW' as const) : ('PASS' as const),
+    failingScenarios: scenarios.failing,
+    totalScenarios: scenarios.results.length,
+    realHistoryBreaches,
+    consistentEquityShare: tolerance / Math.abs(backtest.maxDrawdown),
+  };
+
+  // Trusted signing: the passport is signed with the issuer key, the receipt
+  // with the verifier key. Signing needs the private half, which is held
+  // outside the repository; when it is absent the demo stays unsigned.
+  const keyList = readKeyList() as unknown as PublicKeyEntry[];
+  const issuerPrivate = loadPrivateKey('issuer-2026-12');
+  const signedPassport = issuerPrivate
+    ? signPassport(view, { privateKey: issuerPrivate, keyId: 'issuer-2026-12' })
+    : undefined;
+  const passportSignatureCheck = signedPassport
+    ? verifySignedPassport(signedPassport, keyList, DEMO_NOW)
+    : undefined;
+  const verifierPrivate = loadPrivateKey('verifier-2026-12');
+  const signedReceipt = verifierPrivate
+    ? sign(receipt, { privateKey: verifierPrivate, keyId: 'verifier-2026-12' })
+    : undefined;
+  const receiptSignatureCheck = signedReceipt
+    ? verifySignedReceipt(signedReceipt, keyList, DEMO_NOW)
+    : undefined;
+
   return {
     now: DEMO_NOW,
     portfolioValueEgp: PORTFOLIO_VALUE_EGP,
+    sourceLabel,
     market,
     passport,
     view,
@@ -179,8 +277,14 @@ export function buildDemo(): Demo {
     evaluation,
     receipt,
     receiptCheck: verifyReceipt(receipt),
+    signedPassport,
+    signedReceipt,
+    passportSignatureCheck,
+    receiptSignatureCheck,
     explanation,
     scenarios,
+    backtest,
+    stress,
     tampered,
   };
 }

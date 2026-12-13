@@ -99,3 +99,30 @@ describe('synthetic generator', () => {
     expect(generateSeries(anchors).summary).toEqual(generateSeries(anchors).summary);
   });
 });
+
+describe('anchor parsing strictness', () => {
+  it('rejects a row with a non-numeric close instead of skipping it', () => {
+    const csv = 'date,close_egp,source,retrieved_utc\n2026-01-01,oops,egx,2026-01-02';
+    expect(() => parseAnchors(csv)).toThrow(/bad close/);
+  });
+
+  it('rejects a row with a bad date', () => {
+    const csv = 'date,close_egp,source,retrieved_utc\n01/01/2026,100,egx,2026-01-02';
+    expect(() => parseAnchors(csv)).toThrow(/bad date/);
+  });
+
+  it('still skips blank lines', () => {
+    const csv = 'date,close_egp,source,retrieved_utc\n\n2026-01-01,100,egx,2026-01-02\n';
+    expect(parseAnchors(csv)).toHaveLength(1);
+  });
+
+  it('returns zero volatility for fewer than two returns', () => {
+    expect(dailyVolatility([{ date: '2026-01-01', close: 100 }])).toBe(0);
+    expect(
+      dailyVolatility([
+        { date: '2026-01-01', close: 100 },
+        { date: '2026-01-02', close: 101 },
+      ]),
+    ).toBe(0);
+  });
+});

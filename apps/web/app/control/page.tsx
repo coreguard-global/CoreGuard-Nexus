@@ -13,7 +13,18 @@ import { Card, Code, egp, Hash, pct, Row, Status } from '../components';
 
 export default function ControlScreen() {
   const demo = buildDemo();
-  const { passport, decision, evaluation, receipt, receiptCheck, pin, scenarios } = demo;
+  const {
+    passport,
+    decision,
+    evaluation,
+    receipt,
+    receiptCheck,
+    pin,
+    scenarios,
+    passportSignatureCheck,
+    receiptSignatureCheck,
+    stress,
+  } = demo;
 
   const engines = [
     {
@@ -83,7 +94,7 @@ export default function ControlScreen() {
 
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-ink-soft p-5">
         <div>
-          <p className="text-xs text-muted">الحكم النهائي</p>
+          <p className="text-xs text-muted">الحكم النهائي (على الافتراض المرجعي لبيانات السوق)</p>
           <p className="mt-1 flex items-center gap-3 text-2xl font-bold">
             <Status status={evaluation.overall} />
             <span>
@@ -213,7 +224,43 @@ export default function ControlScreen() {
             <Hash value={receipt.hash} />
           </Row>
         </Card>
+
+        <Card title="التوقيعات" note="Ed25519 · المفتاح المُعتمد في keys/public.json">
+          <Row label="بصمة إيصال المستثمر (issuer)">
+            <span className="font-mono text-xs" dir="ltr">
+              {passportSignatureCheck ? passportSignatureCheck.reason : 'غير متاحة'}
+            </span>
+          </Row>
+          <Row label="بصمة إيصال التقرير (verifier)">
+            <span className="font-mono text-xs" dir="ltr">
+              {receiptSignatureCheck ? receiptSignatureCheck.reason : 'غير متاحة'}
+            </span>
+          </Row>
+        </Card>
       </div>
+
+      <Card
+        title="اختبارات الضغط — حكم مستقل عن الحكم المرجعي"
+        note="هبوط أعمق وحد أشد وتاريخ الأسعار الفعلي"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <Status status={stress.status} />
+          <span className="text-sm text-muted">
+            {stress.failingScenarios} من {stress.totalScenarios} سيناريوهات تتجاوز حدّك
+          </span>
+        </div>
+        <div className="mt-4">
+          <Row label="التاريخ الفعلي للأسهم (REAL) يتجاوز الحد">
+            {stress.realHistoryBreaches ? 'نعم — تراجع فعلي أعمق من حدّك' : 'لا'}
+          </Row>
+          <Row label="حصة الأسهم المنسجمة مع حدّك تاريخيًا">{pct(stress.consistentEquityShare)}</Row>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-muted">
+          الحكم المرجعي PASS لا يعني أن الخطة آمنة تحت الضغط: عند تجاوز أي اختبار ضغط لحدّ الخسارة
+          تكون النتيجة REVIEW — مراجعة بشرية وتوقف الأتمتة، إما بخفض حصة الأسهم أو بقبول صريح من
+          المستثمر بالمخاطر. لا تنفيذ تلقائي فوق REVIEW.
+        </p>
+      </Card>
 
       <Card title="حقائق عن القرار" note="مقروءة من مخرجات المحرك، لا مكتوبة بيد">
         <Row label="قيمة المحفظة">{egp(demo.portfolioValueEgp)}</Row>
@@ -222,6 +269,7 @@ export default function ControlScreen() {
         <Row label="سقف الملف">{egp(demo.passport.authorization.maxOrderValueEgp)}</Row>
         <Row label="سقف السياسة">{egp(demo.policy.rules.maxOrderValueEgp)}</Row>
         <Row label="حالة الأتمتة">{decision.automated ? 'آلي' : 'يدوي'}</Row>
+        <Row label="مصدر البيانات">{demo.sourceLabel}</Row>
       </Card>
     </main>
   );

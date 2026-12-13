@@ -59,7 +59,26 @@ receipt, the receipt check fails two ways:
 The receipt also names the decision by hash, so the changed decision does not match the receipt
 that was issued for the original one.
 
-The hash is not a signature. It shows an edit; it does not stop one. A signing key is not built yet.
+The hash is not a signature. It shows an edit; the Ed25519 signature shows who
+wrote the object and stops an edit: an edited passport fails with
+`SIGNATURE_INVALID` even if its hash is recomputed.
+
+## The signature checks
+
+After the first receipt check, the example also signs the passport with the
+issuer key and the receipt with the verifier key, then checks both against
+the trusted list in `keys/public.json`:
+
+```
+passport signature     issuer-2026-12  OK
+receipt signature      verifier-2026-12  OK
+passport edit          re-signed? SIGNATURE_INVALID
+```
+
+The private keys are held outside the repository, one file per key id. The
+example reads them from `NEXUS_SIGNING_PRIVATE_DIR` (default
+`/tmp/opencode/nexus-keys`). The keys are not part of the repository; the
+public halves are.
 
 ## The files
 

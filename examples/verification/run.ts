@@ -8,7 +8,7 @@
  * the passport against its own hash, pins the policy, runs VERITAS, then writes
  * a receipt and checks that receipt.
  */
-import { createHash } from 'node:crypto';
+import { createHash, createPrivateKey } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,12 +23,39 @@ import {
   issueReceipt,
   type PassportView,
   type Policy,
+  type PublicKeyEntry,
   pinPolicy,
+  sign,
+  signPassport,
   verifyReceipt,
+  verifySignedPassport,
+  verifySignedReceipt,
 } from '@nexus/veritas';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const NOW = new Date('2026-12-10T10:00:00.000Z');
+const ISSUER_KEY_ID = 'issuer-2026-12';
+const VERIFIER_KEY_ID = 'verifier-2026-12';
+const PRIVATE_DIR = process.env.NEXUS_SIGNING_PRIVATE_DIR ?? '/tmp/opencode/nexus-keys';
+
+// The trusted public list, and the private keys of the two roles.
+const keyList = readJson(join('..', '..', 'keys', 'public.json')) as PublicKeyEntry[];
+
+function loadPrivateKey(keyId: string): string | null {
+  let pem: string;
+  try {
+    pem = readFileSync(join(PRIVATE_DIR, `${keyId}.pem`), 'utf8');
+  } catch {
+    return null;
+  }
+  try {
+    return createPrivateKey({ key: Buffer.from(pem), format: 'pem' })
+      .export({ format: 'der', type: 'pkcs8' })
+      .toString('base64');
+  } catch {
+    return null;
+  }
+}
 
 function readJson(name: string): unknown {
   return JSON.parse(readFileSync(join(HERE, name), 'utf8'));
@@ -93,6 +120,59 @@ if (!passportCheck.valid) {
   const check = verifyReceipt(receipt);
   console.log(line('receipt', `${short(receipt.hash)}  ${check.reason}`));
 
+  // Trusted signing: the passport is signed with the issuer key, the receipt
+  // with the verifier key. A verifier checks both against keys/public.json.
+  // The private keys are held outside the repository; without them the
+  // signing section is skipped, not failed.
+  console.log('');
+  const issuerPrivate = loadPrivateKey(ISSUER_KEY_ID);
+  if (issuerPrivate === null) {
+    console.log('signing keys not found; set NEXUS_SIGNING_PRIVATE_DIR');
+  } else {
+    const signedPassport = signPassport(view, {
+      privateKey: issuerPrivate,
+      keyId: ISSUER_KEY_ID,
+    });
+    const signedPassportCheck = verifySignedPassport(signedPassport, keyList, NOW);
+    console.log(
+      line('passport signature', `${signedPassport.keyId}  ${signedPassportCheck.reason}`),
+    );
+    if (!signedPassportCheck.valid) {
+      console.log('\nThe passport signature does not check out, so the example stops.');
+      process.exitCode = 1;
+    } else {
+      const verifierPrivate = loadPrivateKey(VERIFIER_KEY_ID);
+      if (verifierPrivate === null) {
+        console.log('verifier signing key not found');
+      } else {
+        const signedReceipt = sign(receipt, {
+          privateKey: verifierPrivate,
+          keyId: VERIFIER_KEY_ID,
+        });
+        const signedReceiptCheck = verifySignedReceipt(signedReceipt, keyList, NOW);
+        console.log(
+          line('receipt signature', `${signedReceipt.keyId}  ${signedReceiptCheck.reason}`),
+        );
+        if (!signedReceiptCheck.valid) {
+          console.log('\nThe receipt signature does not check out, so the example stops.');
+          process.exitCode = 1;
+        } else {
+          // An edit after signing is stopped by the signature, even if the
+          // body hash is recomputed.
+          const editedPassport = {
+            ...signedPassport,
+            payload: {
+              ...signedPassport.payload,
+              intent: { ...signedPassport.payload.intent, maxDrawdownTolerance: 0.9 },
+            },
+          };
+          const editedCheck = verifySignedPassport(editedPassport, keyList, NOW);
+          console.log(line('passport edit', `re-signed? ${editedCheck.reason}`));
+        }
+      }
+    }
+  }
+
   // One edit: COMI goes from 10% to 50% of the portfolio. Nothing else changes.
   const tampered: Decision = {
     ...decision,
@@ -147,6 +227,6 @@ if (!passportCheck.valid) {
   console.log('');
   console.log('The receipt names the decision by hash, and it holds both the overall');
   console.log('result and the four verdicts. An edit to the decision, or to the');
-  console.log('receipt, is visible. The hash is not a signature: it shows an edit, it');
-  console.log('does not stop one. A signing key is not built yet.');
+  console.log('receipt, is visible: the hash catches it, and the Ed25519 signature');
+  console.log('catches it too, because a re-signed edit fails the signature check.');
 }

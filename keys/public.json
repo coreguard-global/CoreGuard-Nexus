@@ -3,8 +3,16 @@
     "keyId": "issuer-2026-12",
     "role": "issuer",
     "algorithm": "ed25519",
-    "publicKey": "MCowBQYDK2VwAyEAMUD/K1EEvPaVkF7V7ocWX6prQbQi4OeGGKwX/PfZOm4=",
-    "validFrom": "2026-12-10T00:00:00.000Z",
+    "publicKey": "MCowBQYDK2VwAyEAUKpil07BfvjXK1SwDAJtYZokdWAFofQU6+ceM+zmC2I=",
+    "validFrom": "2026-12-01T00:00:00.000Z",
+    "validTo": "2028-12-10T00:00:00.000Z"
+  },
+  {
+    "keyId": "verifier-2026-12",
+    "role": "verifier",
+    "algorithm": "ed25519",
+    "publicKey": "MCowBQYDK2VwAyEA5/SCCtNWX12/XB8feysK98Bq3t0YY4fSanVI4X5Mkjs=",
+    "validFrom": "2026-12-01T00:00:00.000Z",
     "validTo": "2028-12-10T00:00:00.000Z"
   }
 ]

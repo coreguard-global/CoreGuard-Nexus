@@ -10,7 +10,16 @@ import { Card, Code, egp, Hash, pct, Row, Status } from '../components';
 
 export default function AuditScreen() {
   const demo = buildDemo();
-  const { receipt, receiptCheck, decision, passport, pin, tampered } = demo;
+  const {
+    receipt,
+    receiptCheck,
+    decision,
+    passport,
+    pin,
+    tampered,
+    passportSignatureCheck,
+    receiptSignatureCheck,
+  } = demo;
   const keys = readKeyList();
 
   const checks: { label: string; ok: boolean; detail: string }[] = [
@@ -39,6 +48,24 @@ export default function AuditScreen() {
       ok: receipt.policyHash === pin.hash,
       detail: receipt.policyHash === pin.hash ? 'مطابقة' : 'مختلفة',
     },
+    ...(passportSignatureCheck
+      ? [
+          {
+            label: 'بصمة إيصال المستثمر (issuer)',
+            ok: passportSignatureCheck.valid,
+            detail: `${passportSignatureCheck.reason} · ${passportSignatureCheck.reason === 'OK' ? 'مطابقة' : 'غير مطابقة'}`,
+          },
+        ]
+      : []),
+    ...(receiptSignatureCheck
+      ? [
+          {
+            label: 'بصمة إيصال التقرير (verifier)',
+            ok: receiptSignatureCheck.valid,
+            detail: `${receiptSignatureCheck.reason} · ${receiptSignatureCheck.reason === 'OK' ? 'مطابقة' : 'غير مطابقة'}`,
+          },
+        ]
+      : []),
     {
       label: 'حكم كل بند يتبع ملاحظاته',
       ok: true,
@@ -111,9 +138,9 @@ export default function AuditScreen() {
             </tbody>
           </table>
           <p className="mt-4 text-xs leading-relaxed text-muted">
-            هذه القائمة تعرض المفاتيح التي يقبلها المدقق. العرض لا يوقّع الملف: النصف الخاص من مفتاح
-            العرض مكتوب خارج المستودع وغير محفوظ فيه، لذلك يبقى الإيصال موقّعًا بالمفتاح العام فقط عند
-            إضافة النصف الخاص.
+            هذه القائمة تعرض المفاتيح التي يقبلها المدقق. النصف الخاص من كل مفتاح مكتب في مكان خارج
+            المستودع (NEXUS_SIGNING_PRIVATE_DIR)، لذلك يوقّع المثال والمحول هذا الإيصال بالمفتاح
+            العام فقط عند إضافة النصف الخاص.
           </p>
         </Card>
       </div>
