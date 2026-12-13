@@ -88,6 +88,7 @@ function loadPrivateKey(keyId: string): string | null {
 export type Demo = {
   now: Date;
   portfolioValueEgp: number;
+  sourceLabel: string;
   market: ReturnType<typeof readMarketFall>;
   passport: ReturnType<typeof createPassport>;
   view: PassportView;
